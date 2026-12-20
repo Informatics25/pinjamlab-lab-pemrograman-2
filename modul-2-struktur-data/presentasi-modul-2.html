@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinjamLab — Presentasi Interaktif Modul 2: Struktur Data & Template</title>
+<style>
+  :root { --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --code-bg:#020617; --shadow:0 12px 32px rgba(0,0,0,0.45); }
+  [data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-2:#7c3aed; --ok:#059669; --warn:#d97706; --err:#e11d48; --code-bg:#0f172a; --shadow:0 10px 26px rgba(15,23,42,0.08); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  header.topbar { display:flex; align-items:center; justify-content:space-between; padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); gap:12px; }
+  .brand { font-weight:700; font-size:14px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:var(--accent); font-weight:600; }
+  .controls { display:flex; align-items:center; gap:8px; }
+  button.btn { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:6px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }
+  button.btn:hover { border-color:var(--accent); color:var(--accent); }
+  button.btn.primary { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  button.btn.danger { border-color:var(--err); color:var(--err); }
+  .progress-wrap { height:3px; background:var(--surface-2); width:100%; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%; transition:width .25s ease; }
+  main.deck { flex:1; position:relative; overflow:hidden; }
+  section.slide { position:absolute; inset:0; padding:24px 40px; overflow-y:auto; display:none; flex-direction:column; gap:14px; max-width:1280px; margin:0 auto; animation:fadeIn .22s ease; }
+  section.slide.active { display:flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  h1 { font-size:clamp(26px,3.2vw,38px); line-height:1.15; }
+  h2 { font-size:clamp(20px,2.2vw,26px); color:var(--accent); }
+  h3 { font-size:15px; margin-bottom:6px; color:var(--text); }
+  p, li { font-size:14px; line-height:1.55; color:var(--muted); }
+  strong { color:var(--text); }
+  code { font-family:'Cascadia Code',Consolas,monospace; font-size:12.5px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  @media (max-width:900px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } section.slide { padding:18px; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow); }
+  .card.accent { border-left:4px solid var(--accent); }
+  .card.ok { border-left:4px solid var(--ok); }
+  .card.warn { border-left:4px solid var(--warn); }
+  .quote { padding:14px 18px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); font-size:16px; font-weight:600; color:var(--text); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab { padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-size:12.5px; font-weight:600; }
+  .tab.active { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--accent); background:var(--surface-2); }
+  .mem-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .mem-cell { padding:8px 10px; border-radius:8px; border:1px solid var(--accent); background:rgba(56,189,248,0.12); font-family:Consolas,monospace; font-size:12px; text-align:center; }
+  .mem-cell.linked { border-color:var(--warn); background:rgba(251,191,36,0.12); }
+  .bucket-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .bucket { background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:8px; min-height:52px; font-size:12px; }
+  .tag-chip { display:inline-block; padding:2px 6px; border-radius:6px; margin:2px; background:var(--accent); color:#082f49; font-weight:700; font-size:11px; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:12.5px; }
+  .bar-track { flex:1; height:16px; background:var(--surface-2); border-radius:999px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:999px; }
+  #overview { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:50; display:none; flex-direction:column; padding:28px; overflow-y:auto; }
+  #overview.open { display:flex; }
+  .ov-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-top:16px; }
+  .ov-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; }
+  .ov-card:hover,.ov-card.active { border-color:var(--accent); }
+  footer.bottombar { display:flex; justify-content:space-between; padding:8px 20px; background:var(--surface); border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .check-item { display:flex; align-items:flex-start; gap:8px; margin:7px 0; cursor:pointer; }
+  .check-item input { margin-top:3px; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span>PinjamLab</span><span class="pill">Modul 2 · Struktur Data & Template</span><span style="color:var(--muted);">C++20 ↔ Python 3.13</span></div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()">◀ Prev</button>
+    <span id="counter" style="font-size:12px;font-weight:700;min-width:48px;text-align:center;">1 / 9</span>
+    <button class="btn" onclick="nextSlide()">Next ▶</button>
+    <button class="btn" onclick="toggleOverview()">Grid (G)</button>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    <button class="btn" onclick="toggleFullscreen()">⛶ Full</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main class="deck">
+  <!-- SLIDE 1 -->
+  <section class="slide active" data-title="1. 4 Layer Modul 2 & Mindset O(1)">
+    <span class="pill" style="width:fit-content;">Sub-CPMK-2 · Laboratorium Pemrograman II (25MP7716G014)</span>
+    <h1>Modul 2: Struktur Data, Container &amp; Template</h1>
+    <p>S1 Informatika — Fakultas Teknik — Universitas Muhammadiyah Surabaya · Domain: <strong>PinjamLab</strong></p>
+    <div class="quote">Mindset Modul 2: “Sebelum menulis loop, tanyakan struktur mana yang membuat pencarian ini O(1).”</div>
+    <div class="grid-4">
+      <div class="card accent"><span class="pill">Layer 1</span><h3 style="margin-top:8px;">Pilih</h3><p>Identifikasi pola akses sebelum menulis kode; Big-O sebagai alat keputusan, bukan hafalan.</p></div>
+      <div class="card accent"><span class="pill">Layer 2</span><h3 style="margin-top:8px;">Bangun</h3><p>Template C++20 dari nol: <code>Stack</code>, <code>Queue</code>, <code>LinkedList</code> (Rule of Five), <code>HashMap</code>, &amp; <code>CategoryTree</code>.</p></div>
+      <div class="card accent"><span class="pill">Layer 3</span><h3 style="margin-top:8px;">Rusak</h3><p>Diagnosis <code>O(n²)</code> tak sengaja (GTA Online 2021) &amp; <em>iterator invalidation</em> pada <code>std::vector</code>.</p></div>
+      <div class="card accent"><span class="pill">Layer 4</span><h3 style="margin-top:8px;">Ukur</h3><p><code>PREDICTION.md</code> → Benchmark 4 arah <code>-O2</code> → Pencocokan jujur &amp; <em>crossover point</em>.</p></div>
+    </div>
+    <div class="card ok"><strong>Dataset Orisinal:</strong> <code>my-catalog.csv</code> (54 baris: 50 unik + 4 duplikat; kategori baru <code>Oscilloscopes</code> &amp; <code>RoboticArms</code>) · C++20 <strong>14/14 PASS</strong> · Python <strong>19/19 PASS</strong>.</div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-title="2. Studi Pendahuluan (Q1–Q5 & GTA Online)">
+    <h2>Studi Pendahuluan: Dasar Konseptual (Q1–Q5)</h2>
+    <div class="tabs" id="qTabs">
+      <button class="tab active" onclick="showQ(0)">Q1 · Big-O & Amortised</button>
+      <button class="tab" onclick="showQ(1)">Q2 · Vector vs List</button>
+      <button class="tab" onclick="showQ(2)">Q3 · Template vs Duck</button>
+      <button class="tab" onclick="showQ(3)">Q4 · Hash & Tree</button>
+      <button class="tab" onclick="showQ(4)">Q5 · GTA Online 2021</button>
+    </div>
+    <div class="card" id="qContent"></div>
+  </section>
+
+  <!-- SLIDE 3: (a) Contiguous vs Linked Memory Layout -->
+  <section class="slide" data-title="3. Tata Letak Memori: Vector vs LinkedList">
+    <h2>(a) Tata Letak Memori: Contiguous (<code>std::vector</code>) vs Linked (<code>std::list</code>)</h2>
+    <div class="grid-2">
+      <div class="card accent">
+        <h3><code>std::vector&lt;int&gt;</code> — 1 Blok Contiguous (Cache-Friendly)</h3>
+        <div class="mem-row">
+          <div class="mem-cell"><strong>50</strong><br><small>0x1000</small></div>
+          <div class="mem-cell"><strong>60</strong><br><small>0x1004</small></div>
+          <div class="mem-cell"><strong>75</strong><br><small>0x1008</small></div>
+          <div class="mem-cell"><strong>35</strong><br><small>0x100C</small></div>
+          <div class="mem-cell"><strong>40</strong><br><small>0x1010</small></div>
+        </div>
+        <p style="margin-top:10px;">1 <em>cache line</em> (64 byte) membawa 16 integer sekaligus; hardware prefetcher bekerja penuh. <code>v[i]</code> = 1 penjumlahan alamat.</p>
+      </div>
+      <div class="card warn">
+        <h3><code>std::list&lt;int&gt;</code> — Node Heap Tersebar (Pointer-Chasing)</h3>
+        <div class="mem-row">
+          <div class="mem-cell linked"><strong>50</strong> →<br><small>0x7A10</small></div>
+          <div class="mem-cell linked"><strong>60</strong> →<br><small>0x3C88</small></div>
+          <div class="mem-cell linked"><strong>75</strong> →<br><small>0xB204</small></div>
+          <div class="mem-cell linked"><strong>35</strong> →<br><small>0x5F40</small></div>
+        </div>
+        <p style="margin-top:10px;">Setiap lompatan pointer rawan <em>cache miss</em> (~100 ns ke RAM). Di Python, <code>LinkedList.contains()</code> terukur <strong>5.06× lebih lambat</strong> dari <code>list</code> (<code>1892 µs</code> vs <code>374 µs</code> @ N=10.000).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: (b) Stepper Stack/Queue & DFS/BFS CategoryTree -->
+  <section class="slide" data-title="4. Stepper Stack/Queue & DFS vs BFS">
+    <h2>(b) Stepper Interaktif: <code>CategoryTree</code> DFS (Stack) vs BFS (Queue)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn primary" onclick="setTrav('dfs')">Mode DFS (Stack LIFO)</button>
+      <button class="btn primary" onclick="setTrav('bfs')">Mode BFS (Queue FIFO)</button>
+      <button class="btn" onclick="travStep()">Langkah Berikutnya ▶</button>
+      <button class="btn danger" onclick="travReset()">Reset</button>
+      <span class="pill" id="travBadge">Mode: DFS (Stack)</span>
+    </div>
+    <div class="grid-2">
+      <div class="card accent">
+        <h3>Urutan Kunjungan</h3>
+        <p id="travVisited" style="font-family:Consolas,monospace;font-size:14px;color:var(--ok);margin-top:8px;">[]</p>
+        <p style="margin-top:8px;">Tukar <code>Stack</code> dengan <code>Queue</code> pada loop yang sama persis — perilaku otomatis berubah dari <em>depth-first</em> menjadi <em>breadth-first</em>.</p>
+      </div>
+      <div class="card">
+        <h3>Isi Container Pending</h3>
+        <p id="travPending" style="font-family:Consolas,monospace;font-size:14px;color:var(--accent);margin-top:8px;">["Catalog"]</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: (c) HashMap Separate Chaining & Rehash Simulator -->
+  <section class="slide" data-title="5. Simulator HashMap & Pemicu Rehash">
+    <h2>(c) Simulator <code>HashMap</code> Separate Chaining &amp; Pemicu <code>rehash()</code></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn primary" onclick="hmNext()">Sisipkan Tag Berikutnya (OS-101..OS-108) ▶</button>
+      <button class="btn danger" onclick="hmReset()">Reset (m = 8)</button>
+      <span class="pill" id="hmStats">n=0 · m=8 · λ=0.000 · rehashes=0</span>
+    </div>
+    <div class="bucket-grid" id="hmGrid"></div>
+    <div class="card ok" id="hmNote">Klik tombol untuk melihat <code>rehash(8 → 16)</code> terpicu otomatis pada penyisipan ke-8 (<code>OS-108</code>) saat λ &gt; 0.75 (sesuai cetakan nyata Analisis A1!).</div>
+  </section>
+
+  <!-- SLIDE 6: (d) Kalkulator Big-O & Hasil Benchmark 4 Arah -->
+  <section class="slide" data-title="6. Kalkulator Big-O & Benchmark 4 Arah">
+    <h2>(d) Hasil Nyata Benchmark 4 Arah (<code>-O2</code>) &amp; Kalkulator Big-O</h2>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <label style="font-size:13px;">Skala <strong>n</strong> (Kalkulator Dedupe): <input type="range" id="nSlider" min="1" max="6" value="4" oninput="calcBigO()" /></label>
+      <span class="pill" id="bigOOut">n = 10,000 → O(n²) ≈ 50,000,000 vs O(n) = 10,000</span>
+    </div>
+    <div class="card">
+      <h3>Hasil Terukur di Mesin Ini (Windows 11 · MinGW GCC 13.1.0 <code>-O2</code> · Python 3.13.0)</h3>
+      <table>
+        <thead><tr><th>Implementasi</th><th>n = 10²</th><th>n = 10⁴</th><th>n = 10⁶</th><th>Catatan Pencocokan</th></tr></thead>
+        <tbody>
+          <tr><td><strong>C++ hand-built <code>HashMap</code></strong></td><td><strong>17.2 ns</strong></td><td><strong>46.0 ns</strong></td><td><strong>160.6 ns</strong></td><td style="color:var(--warn);">Menang 2.1× atas <code>unordered_map</code> (pre-sized, hit-only)</td></tr>
+          <tr><td>C++ <code>std::unordered_map</code></td><td>21.4 ns</td><td>79.1 ns</td><td>339.3 ns</td><td>General-purpose, modulo prima</td></tr>
+          <tr><td>Python 3.13 <code>dict</code></td><td>111.5 ns</td><td>201.1 ns</td><td>669.8 ns</td><td style="color:var(--ok);">Tepat di rentang prediksi (250–800 ns)</td></tr>
+          <tr><td>C++ <code>vector</code> linear scan</td><td>297.5 ns</td><td>30,365.0 ns</td><td>2.85 ms</td><td>Crossover C++: <strong>n ≈ 16–32</strong></td></tr>
+          <tr><td>Python <code>list</code> linear scan</td><td>3,283.5 ns</td><td>447,003.0 ns</td><td><strong>40.13 ms</strong></td><td>Crossover Py: <strong>n ≈ 2–4</strong> · Slowest/Fastest = <strong>249,890×</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: Grafik Skala Log Benchmark n=10^6 -->
+  <section class="slide" data-title="7. Perbandingan Visual n=10⁶ & Defect A">
+    <h2>Perbandingan Skala Log (<code>n = 10⁶</code>) &amp; Perbaikan Cacat A</h2>
+    <div class="card">
+      <h3>Waktu per Lookup pada <code>n = 10⁶</code> (Skala Logaritmik)</h3>
+      <div class="bar-row"><span style="width:190px;">C++ HashMap (160.6 ns)</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--ok);"></div></div></div>
+      <div class="bar-row"><span style="width:190px;">C++ unordered_map (339 ns)</span><div class="bar-track"><div class="bar-fill" style="width:24%;background:var(--accent);"></div></div></div>
+      <div class="bar-row"><span style="width:190px;">Python dict (669.8 ns)</span><div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--accent-2);"></div></div></div>
+      <div class="bar-row"><span style="width:190px;">C++ vector scan (2.85 ms)</span><div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--warn);"></div></div></div>
+      <div class="bar-row"><span style="width:190px;">Python list scan (40.13 ms)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--err);"></div></div></div>
+    </div>
+    <div class="card ok">
+      <h3>Cacat A (<code>O(n²)</code> vs <code>O(n)</code> Dedupe Terukur)</h3>
+      <p><code>n=100</code>: 0.12 ms vs 0.10 ms · <code>n=10.000</code>: <strong>356.41 ms → 4.14 ms (86.1× lebih cepat)</strong> · <code>n=1.000.000</code>: DNF → <strong>914.25 ms</strong>.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: Analisis A1-A4 & Rubrik -->
+  <section class="slide" data-title="8. Ringkasan Analisis A1–A4 & Rubrik">
+    <h2>Ringkasan Laporan Analisis (A1–A4) &amp; Rubrik Penilaian</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Intisari Analisis A1–A4</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>A1:</strong> Dedupe 54 baris <code>my-catalog.csv</code>: <strong>1.260 perbandingan</strong> ($O(n^2)$) vs <strong>54 lookup</strong> (HashSet). <code>rehash(8→16)</code> terjadi tepat pada <code>OS-108</code>.</li>
+          <li><strong>A2:</strong> Kesesuaian 100% pada 50 tag unik; 1 perbedaan: <code>HashMap::find()</code> mengembalikan salinan <code>std::optional&lt;V&gt;</code>, bukan iterator stabil.</li>
+          <li><strong>A3:</strong> <code>HashMap</code> (160.6 ns) menang atas <code>unordered_map</code> (339.3 ns) — dijelaskan jujur (pre-sized, hit-only).</li>
+          <li><strong>A4:</strong> Keterbatasan HashMap: (1) Range query &amp; iterasi terurut butuh <code>std::map</code>; (2) Cache miss iterasi penuh &amp; serangan HashDoS.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rubrik Penilaian Modul 2 (Verbatim RPS)</h3>
+        <table>
+          <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+          <tbody>
+            <tr><td>Pemilihan struktur data (justifikasi &amp; Big-O)</td><td><strong>25%</strong></td></tr>
+            <tr><td>Implementasi struktur data/koleksi (templates)</td><td><strong>30%</strong></td></tr>
+            <tr><td>Kebenaran &amp; efisiensi program</td><td><strong>25%</strong></td></tr>
+            <tr><td>Kualitas &amp; kerapian kode</td><td><strong>10%</strong></td></tr>
+            <tr><td>Laporan/demo &amp; ketepatan waktu</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: Checklist Viva A5 -->
+  <section class="slide" data-title="9. Checklist Persiapan Viva (A5)">
+    <h2>Checklist Persiapan Pertahanan Lisan (Viva — A5)</h2>
+    <div class="card">
+      <label class="check-item"><input type="checkbox" /> <span><strong>Diff Perbaikan <code>O(n²)</code>:</strong> Jelaskan mengapa nested loop dedupe lulus test 20 baris tetapi mati di $10^6$, dan bagaimana <code>unordered_set</code> memotong waktu 86× di $10^4$.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Pilihan Struktur <code>search()</code>:</strong> Exact tag memakai hash index $O(1)$ (korbankan urutan), substring memakai linear scan $O(n)$ karena hash tidak mendukung substring.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Baris <code>loadFactor()</code> &amp; <code>rehash()</code>:</strong> Tunjuk <code>hash_map.hpp</code> baris 62 (<code>kMaxLoad = 0.75</code>) — alokasi 2× bucket dan relink node tanpa alokasi ulang.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Angka Benchmark Tak Terduga:</strong> Jelaskan mengapa <code>HashMap</code> (160.6 ns) mengalahkan <code>std::unordered_map</code> (339.3 ns) dan mengapa hasil itu tetap perlu dikritisi.</span></label>
+    </div>
+  </section>
+</main>
+
+<div id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;"><h2>Ringkasan Semua Slide (Modul 2)</h2><button class="btn primary" onclick="toggleOverview()">✕ Tutup (Esc / G)</button></div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+<footer class="bottombar"><span>Navigasi: <strong>← / →</strong> atau <strong>Space</strong> · <strong>G</strong> Grid · <strong>F</strong> Fullscreen</span><span>PinjamLab Modul 2 · Offline-Ready HTML Presentation</span></footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide')); let cur = 0;
+  function showSlide(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    document.getElementById('ovGrid').innerHTML = slides.map((s, j) => `<div class="ov-card ${j===cur?'active':''}" onclick="showSlide(${j});toggleOverview();"><span class="pill">Slide ${j+1}</span><h3 style="margin-top:8px;">${s.dataset.title}</h3></div>`).join('');
+  }
+  function nextSlide() { showSlide(cur + 1); }
+  function prevSlide() { showSlide(cur - 1); }
+  function toggleTheme() { const h=document.documentElement, n=h.getAttribute('data-theme')==='dark'?'light':'dark'; h.setAttribute('data-theme',n); document.getElementById('themeBtn').textContent=n==='dark'?'☀ Light':'🌙 Dark'; }
+  function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  function toggleOverview() { document.getElementById('overview').classList.toggle('open'); }
+  document.addEventListener('keydown', e => { if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); nextSlide(); } else if (e.key==='ArrowLeft') { e.preventDefault(); prevSlide(); } else if (e.key.toLowerCase()==='g') toggleOverview(); else if (e.key==='Escape') document.getElementById('overview').classList.remove('open'); else if (e.key.toLowerCase()==='f') toggleFullscreen(); });
+
+  const qData = [
+    { t:'Q1 · Cost Model, Big-O & Amortised O(1)', b:'<p><code>std::vector::push_back</code> tumbuh geometris 2× sehingga total salinan $1+2+4+\\dots+n &lt; 2n$ → <strong>O(1) amortised</strong>. Pada <code>n=8</code>, linear scan contiguous dapat mengalahkan hash map berkat CPU cache line 64 byte.</p>' },
+    { t:'Q2 · Sequence Container & Python list', b:'<p><code>std::vector</code> menyimpan data contiguous; <code>std::list</code> tersebar per node. <code>list</code> Python adalah array pointer <code>PyObject*</code> sehingga 1 juta int memakan ~36 MB (9× lebih besar dari <code>std::vector&lt;int&gt;</code> ~4 MB).</p>' },
+    { t:'Q3 · Template C++ vs Duck Typing Python', b:'<p>Template C++ melakukan <em>monomorphization</em> per tipe saat kompilasi (zero-cost, error di compile time). Type hint Python bersifat <em>erased</em> saat runtime sehingga butuh <code>mypy</code> di CI.</p>' },
+    { t:'Q4 · Separate Chaining, Load Factor & std::map', b:'<p><code>λ = n/m</code> menjaga panjang chain rata-rata konstan lewat <code>rehash(2m)</code>. Query rentang/terurut membutuhkan balanced tree (<code>std::map</code>, $O(\\log n)$) karena hash table tidak menjaga urutan.</p>' },
+    { t:'Q5 · Insiden Waktu Muat 6 Menit GTA Online (Feb 2021)', b:'<p>Peneliti <strong>t0st</strong> menemukan duplicate check $O(n^2)$ pada ~63.000 item JSON (~1,98 miliar perbandingan). Patch Rockstar (Mar 2021) memangkas waktu muat ~70%. Pelajaran: pilih struktur data berdasarkan pola akses, bukan asumsi n kecil.</p>' }
+  ];
+  function showQ(i) { document.querySelectorAll('#qTabs .tab').forEach((b,idx)=>b.classList.toggle('active',idx===i)); document.getElementById('qContent').innerHTML=`<h3>${qData[i].t}</h3>${qData[i].b}`; }
+  showQ(0);
+
+  // Slide 4: DFS/BFS Stepper
+  const tree = { Catalog:['Computing','Optics','Engineering'], Computing:['Laptops'], Optics:['Projectors'], Engineering:['Oscilloscopes','RoboticArms'] };
+  let tMode = 'dfs', tPending = ['Catalog'], tVisited = [];
+  function renderTrav() {
+    document.getElementById('travBadge').textContent = tMode === 'dfs' ? 'Mode: DFS (Stack LIFO)' : 'Mode: BFS (Queue FIFO)';
+    document.getElementById('travVisited').textContent = JSON.stringify(tVisited);
+    document.getElementById('travPending').textContent = JSON.stringify(tPending);
+  }
+  function setTrav(m) { tMode = m; travReset(); }
+  function travReset() { tPending = ['Catalog']; tVisited = []; renderTrav(); }
+  function travStep() {
+    if (!tPending.length) return;
+    const node = tMode === 'dfs' ? tPending.pop() : tPending.shift();
+    tVisited.push(node);
+    const kids = tree[node] || [];
+    if (tMode === 'dfs') { for (let i = kids.length - 1; i >= 0; i--) tPending.push(kids[i]); }
+    else { for (const k of kids) tPending.push(k); }
+    renderTrav();
+  }
+  travReset();
+
+  // Slide 5: HashMap Stepper matching exact A1 C++ output
+  const hmSteps = [
+    { tag:'OS-101', m:8, reh:0, b:{1:['OS-101']} },
+    { tag:'OS-102', m:8, reh:0, b:{1:['OS-101'],2:['OS-102']} },
+    { tag:'OS-103', m:8, reh:0, b:{1:['OS-101'],2:['OS-102'],3:['OS-103']} },
+    { tag:'OS-104', m:8, reh:0, b:{1:['OS-101'],2:['OS-102'],3:['OS-103'],5:['OS-104']} },
+    { tag:'OS-105', m:8, reh:0, b:{1:['OS-105','OS-101'],2:['OS-102'],3:['OS-103'],5:['OS-104']} },
+    { tag:'OS-106', m:8, reh:0, b:{1:['OS-105','OS-101'],2:['OS-102'],3:['OS-103'],5:['OS-104'],6:['OS-106']} },
+    { tag:'OS-107', m:8, reh:0, b:{0:['OS-107'],1:['OS-105','OS-101'],2:['OS-102'],3:['OS-103'],5:['OS-104'],6:['OS-106']} },
+    { tag:'OS-108', m:16, reh:1, b:{0:['OS-108','OS-107'],1:['OS-105','OS-101'],3:['OS-103'],10:['OS-102'],13:['OS-104'],14:['OS-106']} }
+  ];
+  let hmIdx = -1;
+  function renderHM() {
+    const st = hmIdx < 0 ? { m:8, reh:0, b:{} } : hmSteps[hmIdx];
+    const n = hmIdx + 1;
+    document.getElementById('hmStats').textContent = `n=${n} · m=${st.m} · λ=${(n/st.m).toFixed(3)} · rehashes=${st.reh}`;
+    const shown = st.m === 8 ? [0,1,2,3,4,5,6,7] : [0,1,3,10,13,14,2,4];
+    document.getElementById('hmGrid').innerHTML = shown.map(idx => {
+      const items = st.b[idx] || [];
+      return `<div class="bucket"><div style="font-size:11px;color:var(--muted);">bucket[${idx}]</div>${items.length ? items.map(x=>`<span class="tag-chip">${x}</span>`).join('') : '<small style="color:var(--muted);">∅</small>'}</div>`;
+    }).join('');
+    if (hmIdx === 7) document.getElementById('hmNote').innerHTML = '<strong>REHASH TERPICU!</strong> Saat <code>OS-108</code> disisipkan, λ sebelumnya 0.875 &gt; 0.75 → <code>rehash(8 → 16)</code> menurunkan λ menjadi <strong>0.500</strong>.';
+  }
+  function hmNext() { if (hmIdx < hmSteps.length - 1) { hmIdx++; renderHM(); } }
+  function hmReset() { hmIdx = -1; renderHM(); }
+  hmReset();
+
+  function calcBigO() {
+    const p = Number(document.getElementById('nSlider').value);
+    const n = Math.pow(10, p);
+    const quad = (n * (n - 1)) / 2;
+    document.getElementById('bigOOut').textContent = `n = ${n.toLocaleString('id-ID')} → O(n²) ≈ ${quad.toLocaleString('id-ID')} banding vs O(n) = ${n.toLocaleString('id-ID')} lookup`;
+  }
+  calcBigO();
+  showSlide(0);
+</script>
+</body>
+</html>
