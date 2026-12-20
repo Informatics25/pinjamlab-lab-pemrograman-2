@@ -20,6 +20,18 @@ class LoanDao:
         )
         return [Loan(r[0], r[1], r[2], r[3]) for r in rows]
 
+    def total_fines_for_member(self, member_id: str) -> int:
+        """Original Lab 1.3 / 2.1 parameterized DAO query: joins loans with
+        equipment and returns COALESCE(SUM(days * daily_fine), 0) for member_id."""
+        row = self._db.execute(
+            "SELECT COALESCE(SUM(l.days * e.daily_fine), 0) "
+            "FROM loans l "
+            "JOIN equipment e ON l.tag = e.tag "
+            "WHERE l.member_id = ?",
+            (member_id,),
+        ).fetchone()
+        return int(row[0]) if row is not None else 0
+
     def save(self, loan: Loan) -> None:
         with self._db:  # transaction: commit on success, rollback on exception
             self._db.execute(

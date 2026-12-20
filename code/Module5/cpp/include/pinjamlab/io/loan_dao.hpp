@@ -55,6 +55,18 @@ public:
         return collect(st);
     }
 
+    // Original Lab 1.3 / 2.1 parameterized DAO query: joins loans with equipment
+    // and computes total potential fine (SUM(days * daily_fine)) for a member.
+    [[nodiscard]] int totalFinesForMember(const std::string& memberId) {
+        Stmt st(db_,
+                "SELECT COALESCE(SUM(l.days * e.daily_fine), 0) "
+                "FROM loans l "
+                "JOIN equipment e ON l.tag = e.tag "
+                "WHERE l.member_id = ?");
+        st.bindText(1, memberId);
+        return st.step() ? st.columnInt(0) : 0;
+    }
+
     // THE SEEDED VULNERABILITY (Lab 2.2's exploit target): memberId is
     // concatenated directly into the SQL text. Never called from save(),
     // findByMember(), or anywhere in service/ -- only from the injection

@@ -84,4 +84,30 @@ TEST_CASE("save() is transactional: a failed insert leaves no partial row") {
     REQUIRE(dao.findByMember("M-101").empty());  // the rollback actually ran
 }
 
+TEST_CASE("totalFinesForMember computes exact hand-calculated fine on sample-data.sql") {
+    io::Db db = freshDb();
+    db.execScript(io::readFile("sample-data/sample-data.sql"));
+    io::LoanDao dao(db.get());
+
+    // M-101: L-012 (MC-009, 7 * 75000 = 525000) + L-024 (PR-015, 13 * 35000 = 455000)
+    const int total = dao.totalFinesForMember("M-101");
+    REQUIRE(total == 980000);
+}
+
+TEST_CASE("totalFinesForMember returns 0 for a member with no loans") {
+    io::Db db = freshDb();
+    db.exec("INSERT INTO members (member_id, name, max_loans) VALUES ('M-999','Baru',2)");
+    io::LoanDao dao(db.get());
+
+    REQUIRE(dao.totalFinesForMember("M-999") == 0);
+}
+
+TEST_CASE("totalFinesForMember is immune to SQL injection payload") {
+    io::Db db = freshDb();
+    db.execScript(io::readFile("sample-data/sample-data.sql"));
+    io::LoanDao dao(db.get());
+
+    REQUIRE(dao.totalFinesForMember("M-101' OR '1'='1") == 0);
+}
+
 int main() { return test_runner::runAll(); }
