@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinjamLab — Presentasi Interaktif Modul 5 (Capstone): Basis Data, Testing & Git</title>
+<style>
+  :root { --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --code-bg:#020617; --shadow:0 12px 32px rgba(0,0,0,0.45); }
+  [data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-2:#7c3aed; --ok:#059669; --warn:#d97706; --err:#e11d48; --code-bg:#0f172a; --shadow:0 10px 26px rgba(15,23,42,0.08); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  header.topbar { display:flex; align-items:center; justify-content:space-between; padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); gap:12px; }
+  .brand { font-weight:700; font-size:14px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:var(--accent); font-weight:600; }
+  .controls { display:flex; align-items:center; gap:8px; }
+  button.btn { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:6px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }
+  button.btn:hover { border-color:var(--accent); color:var(--accent); }
+  button.btn.primary { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  button.btn.danger { border-color:var(--err); color:var(--err); }
+  .progress-wrap { height:3px; background:var(--surface-2); width:100%; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%; transition:width .25s ease; }
+  main.deck { flex:1; position:relative; overflow:hidden; }
+  section.slide { position:absolute; inset:0; padding:24px 40px; overflow-y:auto; display:none; flex-direction:column; gap:14px; max-width:1280px; margin:0 auto; animation:fadeIn .22s ease; }
+  section.slide.active { display:flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  h1 { font-size:clamp(26px,3.2vw,38px); line-height:1.15; }
+  h2 { font-size:clamp(20px,2.2vw,26px); color:var(--accent); }
+  h3 { font-size:15px; margin-bottom:6px; color:var(--text); }
+  p, li { font-size:14px; line-height:1.55; color:var(--muted); }
+  strong { color:var(--text); }
+  code { font-family:'Cascadia Code',Consolas,monospace; font-size:12.5px; }
+  pre { background:var(--code-bg); color:#e2e8f0; padding:12px; border-radius:8px; font-size:12px; overflow-x:auto; line-height:1.45; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  @media (max-width:900px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } section.slide { padding:18px; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow); }
+  .card.accent { border-left:4px solid var(--accent); }
+  .card.ok { border-left:4px solid var(--ok); }
+  .card.warn { border-left:4px solid var(--warn); }
+  .card.err { border-left:4px solid var(--err); }
+  .quote { padding:14px 18px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); font-size:16px; font-weight:600; color:var(--text); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab { padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-size:12.5px; font-weight:600; }
+  .tab.active { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--accent); background:var(--surface-2); }
+  input.text-in { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:8px 11px; border-radius:8px; font-size:13px; width:280px; }
+  .step-pill { padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); font-size:12.5px; }
+  .step-pill.on { border-color:var(--ok); background:rgba(52,211,153,0.14); color:var(--text); font-weight:600; }
+  #overview { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:50; display:none; flex-direction:column; padding:28px; overflow-y:auto; }
+  #overview.open { display:flex; }
+  .ov-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-top:16px; }
+  .ov-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; }
+  .ov-card:hover,.ov-card.active { border-color:var(--accent); }
+  footer.bottombar { display:flex; justify-content:space-between; padding:8px 20px; background:var(--surface); border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .check-item { display:flex; align-items:flex-start; gap:8px; margin:7px 0; cursor:pointer; }
+  .check-item input { margin-top:3px; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span>PinjamLab</span><span class="pill">Modul 5 · Capstone</span><span style="color:var(--muted);">SQLite · Unit Testing · Git</span></div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()">◀ Prev</button>
+    <span id="counter" style="font-size:12px;font-weight:700;min-width:48px;text-align:center;">1 / 9</span>
+    <button class="btn" onclick="nextSlide()">Next ▶</button>
+    <button class="btn" onclick="toggleOverview()">Grid (G)</button>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    <button class="btn" onclick="toggleFullscreen()">⛶ Full</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main class="deck">
+  <!-- SLIDE 1 -->
+  <section class="slide active" data-title="1. 4 Layer Modul 5 & Mindset Clean Clone">
+    <span class="pill" style="width:fit-content;">Sub-CPMK-6 · Laboratorium Pemrograman II (25MP7716G014)</span>
+    <h1>Modul 5 (Capstone): Basis Data, Unit Testing &amp; Version Control</h1>
+    <p>S1 Informatika — Fakultas Teknik — Universitas Muhammadiyah Surabaya · Domain: <strong>PinjamLab</strong></p>
+    <div class="quote">Mindset Modul 5: “Bisakah orang asing meng-clone ini dan menjalankannya hanya berbekal README?”</div>
+    <div class="grid-4">
+      <div class="card accent"><span class="pill">Layer 1</span><h3 style="margin-top:8px;">Simpan</h3><p>SQLite 3 tabel, <code>PRAGMA foreign_keys = ON</code>, DAO parameterized (<code>?</code>), RAII <code>Db</code>/<code>Stmt</code>, &amp; ACID.</p></div>
+      <div class="card accent"><span class="pill">Layer 2</span><h3 style="margin-top:8px;">Buktikan</h3><p>Unit test AAA (1 perilaku/test, <code>:memory:</code>), regression test SQLi, &amp; <code>tools/minirunner.py</code>.</p></div>
+      <div class="card accent"><span class="pill">Layer 3</span><h3 style="margin-top:8px;">Berkolaborasi</h3><p>Feature branch, PR, review 2 arah, resolusi merge conflict, &amp; anti-secrets (<code>.gitignore</code>).</p></div>
+      <div class="card accent"><span class="pill">Layer 4</span><h3 style="margin-top:8px;">Kirimkan</h3><p>Modul 1–5 terintegrasi dalam 1 repositori dengan verifikasi otomatis &amp; panduan clean clone.</p></div>
+    </div>
+    <div class="card ok"><strong>Query DAO Orisinal:</strong> <code>totalFinesForMember(memberId)</code> (<code>JOIN equipment</code> + <code>COALESCE(SUM(days * daily_fine), 0)</code>) · <code>M-101</code> = <strong>Rp 980.000</strong> · Python <code>pytest</code> <strong>21/21 PASS</strong> · <code>minirunner.py</code> <strong>3/3 PASS</strong>.</div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-title="2. Preliminary Study (Q1–Q5, TalkTalk & Uber)">
+    <h2>Preliminary Study: Fondasi Konseptual (Q1–Q5)</h2>
+    <div class="tabs" id="qTabs">
+      <button class="tab active" onclick="showQ(0)">Q1 · Skema & DAO</button>
+      <button class="tab" onclick="showQ(1)">Q2 · SQL Injection</button>
+      <button class="tab" onclick="showQ(2)">Q3 · Unit Testing AAA</button>
+      <button class="tab" onclick="showQ(3)">Q4 · Git & Conflict</button>
+      <button class="tab" onclick="showQ(4)">Q5 · TalkTalk & Uber</button>
+    </div>
+    <div class="card" id="qContent"></div>
+  </section>
+
+  <!-- SLIDE 3: (a) Siklus Prepared Statement 4 Tahap -->
+  <section class="slide" data-title="3. Siklus Prepared Statement (C API vs Python)">
+    <h2>(a) Siklus Prepared Statement 4 Tahap: SQLite C API vs Python <code>sqlite3</code></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn primary" onclick="prepStep(0)">1. PREPARE</button>
+      <button class="btn primary" onclick="prepStep(1)">2. BIND</button>
+      <button class="btn primary" onclick="prepStep(2)">3. STEP</button>
+      <button class="btn primary" onclick="prepStep(3)">4. FINALIZE (RAII)</button>
+    </div>
+    <div class="grid-4" id="prepGrid"></div>
+    <div class="card ok" id="prepDetail"></div>
+  </section>
+
+  <!-- SLIDE 4: (b) Simulator SQL Injection vs Bound Parameter -->
+  <section class="slide" data-title="4. Simulator SQL Injection vs Bound Parameter">
+    <h2>(b) Simulator Interaktif: SQL Injection vs Bound Parameter (<code>?</code>)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input class="text-in" id="sqliInput" value="M-101' OR '1'='1" oninput="simSqli()" />
+      <button class="btn" onclick="setSqli('M-101')">Normal: M-101</button>
+      <button class="btn danger" onclick="setSqli(&quot;M-101' OR '1'='1&quot;)">Bypass WHERE</button>
+      <button class="btn danger" onclick="setSqli(&quot;M-101'; DROP TABLE loans; --&quot;)">DROP TABLE</button>
+    </div>
+    <div class="grid-2">
+      <div class="card err" id="vulnBox"></div>
+      <div class="card ok" id="safeBox"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: (c) Visualizer Transaksi ACID -->
+  <section class="slide" data-title="5. Visualizer Transaksi ACID Rollback vs Commit">
+    <h2>(c) Visualizer Transaksi ACID: Tanpa Transaction vs <code>BEGIN / ROLLBACK</code></h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn danger" onclick="simAcid(false)">Simulasi Gagal TANPA Transaction</button>
+      <button class="btn primary" onclick="simAcid(true)">Simulasi Gagal DENGAN Transaction (ACID)</button>
+    </div>
+    <div class="grid-2" id="acidView"></div>
+  </section>
+
+  <!-- SLIDE 6: (d) Visualisasi Commit Graph 6-Commit & Merge Conflict -->
+  <section class="slide" data-title="6. Commit Graph 6-Commit & Resolusi Conflict">
+    <h2>(d) Visualisasi Commit Graph 6-Commit &amp; Resolusi Merge Conflict</h2>
+    <pre>C1 (m5-start) ── C2 [MERGE BASE: PREDICTION.md] ── C4 (rekan: update main) ── C6 (merge commit)
+                           \                                                    /
+                            └── C3 (feat: totalFinesForMember) ── C5 (review) ─┘</pre>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn danger" onclick="resConflict('ours')">Hapus sisi rekan (SALAH)</button>
+      <button class="btn primary" onclick="resConflict('both')">Pertahankan maksud kedua sisi (BENAR)</button>
+    </div>
+    <div class="card" id="conflictOut"></div>
+  </section>
+
+  <!-- SLIDE 7: Hasil Nyata Lab 1-3 & 2 Tabel Perbandingan -->
+  <section class="slide" data-title="7. Hasil Nyata Lab 1–3 & Perbandingan">
+    <h2>Hasil Nyata Lab 1–3: <code>minirunner.py</code> vs <code>pytest</code> &amp; Verifikasi</h2>
+    <div class="grid-2">
+      <div class="card ok">
+        <h3>Hasil Verifikasi Nyata Modul 5</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>Domain Purity:</strong> C++ = <code>0</code> · Python = <code>0</code> violations.</li>
+          <li><strong>Rebuild DB + FK Check:</strong> 30 loans, 12 members, 18 equipment (0 FK violations).</li>
+          <li><strong>Python <code>pytest</code>:</strong> <strong>21/21 PASS</strong> (0.16s).</li>
+          <li><strong><code>minirunner.py</code>:</strong> <strong>3/3 PASS</strong> (0.04s) di <code>test_runner_compat.py</code>; <code>TypeError: missing 'db'</code> di <code>test_dao.py</code>.</li>
+          <li><strong>C++20:</strong> Kompilasi 0 warning (<code>-Wall -Wextra -Werror</code>).</li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <h3>Mengapa Python 30 Baris vs C++ Butuh Macro?</h3>
+        <p>Python punya <strong>introspeksi runtime</strong> (<code>vars(module)</code> + <code>callable()</code>) sehingga discovery cukup 30 baris. C++ menghapus nama fungsi saat kompilasi sehingga <code>TEST_CASE(...)</code> membutuhkan <strong>macro praprosesor</strong> + objek statis global sebelum <code>main()</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: Laporan Capstone A1-A4 & Rubrik -->
+  <section class="slide" data-title="8. Laporan Capstone A1–A4 & Rubrik">
+    <h2>Laporan Capstone (A1–A4) &amp; Rubrik Penilaian Modul 5</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Intisari Analisis A1–A4</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>A1 (Commit Graph):</strong> 6-commit + merge base <code>C2</code>; commit <code>C3</code> fokus 1 ide (<code>totalFinesForMember</code> + 3 test).</li>
+          <li><strong>A2 (Minirunner):</strong> Cocok 3/3 pada file tanpa fixture; berbeda pada file ber-<code>@pytest.fixture</code>.</li>
+          <li><strong>A3 (Anti-SQLi):</strong> <code>prepare</code> mengurai SQL sebelum <code>bind</code> — menghapus parser dari permukaan serangan.</li>
+          <li><strong>A4 (Keterbatasan):</strong> (1) SQLite write-lock menyerialkan concurrent writers; (2) <code>schema.sql</code> rebuild, bukan migrasi berversi.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rubrik Penilaian Modul 5 (Verbatim RPS)</h3>
+        <table>
+          <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+          <tbody>
+            <tr><td>Konektivitas &amp; operasi basis data</td><td><strong>25%</strong></td></tr>
+            <tr><td>Pengujian unit</td><td><strong>25%</strong></td></tr>
+            <tr><td>Penggunaan version control (Git)</td><td><strong>20%</strong></td></tr>
+            <tr><td>Kebenaran &amp; kualitas kode</td><td><strong>20%</strong></td></tr>
+            <tr><td>Laporan/demo &amp; ketepatan waktu</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: Panduan Demo 10-12 Menit & Q&A (A5) -->
+  <section class="slide" data-title="9. Panduan Demo 10–12 Menit & Q&A (A5)">
+    <h2>Panduan Demo Capstone (10–12 Menit) &amp; Checklist Q&amp;A (A5)</h2>
+    <div class="card">
+      <label class="check-item"><input type="checkbox" /> <span><strong>Menit 1–3 · End-to-End Loan:</strong> Jalankan aplikasi mencatat 1 pinjaman baru sampai tersimpan di SQLite &amp; verifikasi kuota dibaca dari <code>COUNT(*)</code> DB.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Menit 4–6 · Clean Clone Test Suite:</strong> Jalankan <code>pytest</code> (21/21 PASS) + <code>minirunner.py</code> (3/3 PASS) + cek kemurnian <code>domain/</code>.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Menit 7–9 · Demo Anti-SQLi:</strong> Tunjukkan <code>M-101' OR '1'='1</code> membocorkan 30 baris pada method rentan namun mengembalikan 0 baris pada <code>findByMember</code> &amp; <code>totalFinesForMember</code>.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Menit 10–12 · Git Graph &amp; Q&amp;A:</strong> Buka <code>git log --graph --oneline</code>, jelaskan resolusi conflict &amp; 1 perubahan hasil review rekan.</span></label>
+    </div>
+  </section>
+</main>
+
+<div id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;"><h2>Ringkasan Semua Slide (Modul 5 Capstone)</h2><button class="btn primary" onclick="toggleOverview()">✕ Tutup (Esc / G)</button></div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+<footer class="bottombar"><span>Navigasi: <strong>← / →</strong> atau <strong>Space</strong> · <strong>G</strong> Grid · <strong>F</strong> Fullscreen</span><span>PinjamLab Modul 5 Capstone · Offline-Ready HTML Presentation</span></footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide')); let cur = 0;
+  function showSlide(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    document.getElementById('ovGrid').innerHTML = slides.map((s, j) => `<div class="ov-card ${j===cur?'active':''}" onclick="showSlide(${j});toggleOverview();"><span class="pill">Slide ${j+1}</span><h3 style="margin-top:8px;">${s.dataset.title}</h3></div>`).join('');
+  }
+  function nextSlide() { showSlide(cur + 1); }
+  function prevSlide() { showSlide(cur - 1); }
+  function toggleTheme() { const h=document.documentElement, n=h.getAttribute('data-theme')==='dark'?'light':'dark'; h.setAttribute('data-theme',n); document.getElementById('themeBtn').textContent=n==='dark'?'☀ Light':'🌙 Dark'; }
+  function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  function toggleOverview() { document.getElementById('overview').classList.toggle('open'); }
+  document.addEventListener('keydown', e => { if (document.activeElement.tagName==='INPUT') return; if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); nextSlide(); } else if (e.key==='ArrowLeft') { e.preventDefault(); prevSlide(); } else if (e.key.toLowerCase()==='g') toggleOverview(); else if (e.key==='Escape') document.getElementById('overview').classList.remove('open'); else if (e.key.toLowerCase()==='f') toggleFullscreen(); });
+
+  const qData = [
+    { t:'Q1 · Skema 3 Tabel, DAO & SQLite C API', b:'<p><code>members</code>, <code>equipment</code>, <code>loans</code> dengan PK, FK (<code>PRAGMA foreign_keys = ON</code>), <code>CHECK</code>, dan <code>idx_loans_member</code>. DAO menjaga <code>domain/</code> bebas SQLite. C API mengekspos <code>prepare → bind → step → finalize</code> (wajib dibungkus RAII <code>Db</code> &amp; <code>Stmt</code>).</p>' },
+    { t:'Q2 · SQL Injection & Bound Parameter', b:'<p>Payload <code>M-101\' OR \'1\'=\'1</code> mengubah klausa <code>WHERE</code> pada string concatenation. Bound parameter (<code>?</code>) kebal secara struktural karena SQL diurai pada fase <code>prepare</code> <strong>sebelum</strong> nilai tiba di fase <code>bind</code>.</p>' },
+    { t:'Q3 · Unit Testing AAA & Test Fixture', b:'<p>Arrange–Act–Assert + 1 perilaku/test + DB <code>:memory:</code> terisolasi mencegah <em>flaky order-dependent tests</em>. Hindari meng-assert string <code>__repr__</code> yang rapuh.</p>' },
+    { t:'Q4 · Git Branching, Merge Base & Larangan Commit', b:'<p>3-way merge memakai <em>merge base</em>; commit kecil meminimalkan conflict. Dilarang <code>git push --force</code> di <code>main</code> dan dilarang commit <code>.env</code>, <code>*.db</code>, biner, atau penanda <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>.</p>' },
+    { t:'Q5 · Insiden TalkTalk (2015) & Uber (2016)', b:'<p>TalkTalk (Okt 2015, 157rb pelanggan, denda ICO £400rb Okt 2016) karena SQLi halaman warisan; Uber (2016, 57jt rekaman, vonis 2022) karena kredensial AWS di repo GitHub privat. Akar bersama: gagal memisahkan data/rahasia dari kode.</p>' }
+  ];
+  function showQ(i) { document.querySelectorAll('#qTabs .tab').forEach((b,idx)=>b.classList.toggle('active',idx===i)); document.getElementById('qContent').innerHTML=`<h3>${qData[i].t}</h3>${qData[i].b}`; }
+  showQ(0);
+
+  const prepSteps = [
+    { name:'1. PREPARE', cpp:'sqlite3_prepare_v2(db, sql, -1, &st, nullptr)', py:'cur.execute(sql, (member_id,)) [internal]', desc:'SQL diurai & dikompilasi menjadi bytecode query SEBELUM nilai pengguna ada.' },
+    { name:'2. BIND', cpp:'sqlite3_bind_text(st, 1, id.c_str(), -1, SQLITE_TRANSIENT)', py:'Tuple (member_id,) diikat ke placeholder ?', desc:'Nilai tiba murni sebagai DATA — tidak pernah diurai ulang sebagai SQL.' },
+    { name:'3. STEP', cpp:'while (sqlite3_step(st) == SQLITE_ROW)', py:'for row in cur:', desc:'Mengeksekusi query dan mengambil satu baris hasil setiap iterasi.' },
+    { name:'4. FINALIZE', cpp:'~Stmt() noexcept { sqlite3_finalize(st_); }', py:'Ditutup otomatis + with self._db: (transaction)', desc:'WAJIB berjalan di setiap jalur keluar termasuk exception (RAII mencegah leak).' }
+  ];
+  function prepStep(i) {
+    document.getElementById('prepGrid').innerHTML = prepSteps.map((s, idx) => `<div class="step-pill ${idx===i?'on':''}">${s.name}</div>`).join('');
+    const s = prepSteps[i];
+    document.getElementById('prepDetail').innerHTML = `<h3>${s.name}</h3><p><strong>C++20:</strong> <code>${s.cpp}</code></p><p style="margin-top:4px;"><strong>Python:</strong> <code>${s.py}</code></p><p style="margin-top:6px;">${s.desc}</p>`;
+  }
+  prepStep(0);
+
+  function setSqli(v) { document.getElementById('sqliInput').value = v; simSqli(); }
+  function simSqli() {
+    const v = document.getElementById('sqliInput').value;
+    const isOr = /'\s*or\s*'1'\s*=\s*'1/i.test(v);
+    const isDrop = /drop\s+table/i.test(v);
+    const vulnRows = isDrop ? 'TABEL loans DIHAPUS / ERROR SKEMA!' : (isOr ? '30 baris BOCOR (seluruh 12 anggota!)' : (v === 'M-101' ? '2 baris (L-012, L-024)' : '0 baris'));
+    const safeRows = v === 'M-101' ? '2 baris (L-012, L-024) · totalFines = Rp 980.000' : '0 baris (aman! string dianggap ID harfiah)';
+    document.getElementById('vulnBox').innerHTML = `<h3>✗ Rentan (String Concatenation)</h3><pre>SELECT * FROM loans WHERE member_id = '${v}'</pre><p style="margin-top:6px;color:var(--err);"><strong>Hasil:</strong> ${vulnRows}</p>`;
+    document.getElementById('safeBox').innerHTML = `<h3>✓ Aman (Bound Parameter ?)</h3><pre>SQL : SELECT * FROM loans WHERE member_id = ?\nBIND: [1] = "${v}"</pre><p style="margin-top:6px;color:var(--ok);"><strong>Hasil:</strong> ${safeRows}</p>`;
+  }
+  simSqli();
+
+  function simAcid(useTxn) {
+    document.getElementById('acidView').innerHTML = useTxn
+      ? `<div class="card ok"><h3>Dengan Transaction (<code>BEGIN / ROLLBACK</code>)</h3><p>1. <code>INSERT INTO loans</code> (staged)<br>2. <code>UPDATE equipment</code> → <strong style="color:var(--err);">GAGAL!</strong><br>3. <code>ROLLBACK</code> otomatis membatalkan langkah 1.</p></div><div class="card ok"><h3>State Akhir Database</h3><p><strong>100% Konsisten!</strong> Tidak ada baris loan yatim piatu; jaminan <em>Atomicity</em> terjaga.</p></div>`
+      : `<div class="card err"><h3>Tanpa Transaction (Autocommit)</h3><p>1. <code>INSERT INTO loans</code> → <strong style="color:var(--ok);">TERSIMPAN</strong><br>2. <code>UPDATE equipment</code> → <strong style="color:var(--err);">GAGAL!</strong><br>3. <code>UPDATE members</code> → tidak pernah jalan.</p></div><div class="card err"><h3>State Akhir Database</h3><p><strong>KORUP!</strong> Loan tercatat untuk alat yang masih berstatus <code>AVAILABLE</code>.</p></div>`;
+  }
+  simAcid(true);
+
+  function resConflict(mode) {
+    document.getElementById('conflictOut').innerHTML = mode === 'both'
+      ? `<h3 style="color:var(--ok);">✓ Resolusi Benar: Pertahankan Maksud Kedua Sisi</h3><p>Gabungkan method <code>totalFinesForMember()</code> dari branch Anda dan perbaikan rekan dari <code>main</code>, hapus seluruh penanda <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; / ======= / &gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>, lalu jalankan <code>./run_tests.sh</code> sampai 100% PASS sebelum commit merge.</p>`
+      : `<h3 style="color:var(--err);">✗ Jebakan V5: Menghapus Sisi Rekan</h3><p>Test Anda mungkin tetap lulus, tetapi fitur rekan dari <code>main</code> diam-diam terhapus (regresi tersembunyi).</p>`;
+  }
+  resConflict('both');
+  showSlide(0);
+</script>
+</body>
+</html>
