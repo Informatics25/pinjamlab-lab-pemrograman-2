@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinjamLab — Presentasi Interaktif Modul 4: GUI, Event & File I/O</title>
+<style>
+  :root {
+    --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --border:#334155;
+    --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#a78bfa;
+    --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --code-bg:#020617;
+    --shadow:0 12px 32px rgba(0,0,0,0.45);
+  }
+  [data-theme="light"] {
+    --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#cbd5e1;
+    --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-2:#7c3aed;
+    --ok:#059669; --warn:#d97706; --err:#e11d48; --code-bg:#0f172a;
+    --shadow:0 10px 26px rgba(15,23,42,0.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  header.topbar { display:flex; align-items:center; justify-content:space-between; padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); gap:12px; }
+  .brand { font-weight:700; font-size:14px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:var(--accent); font-weight:600; }
+  .controls { display:flex; align-items:center; gap:8px; }
+  button.btn { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:6px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }
+  button.btn:hover { border-color:var(--accent); color:var(--accent); }
+  button.btn.primary { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  button.btn.danger { border-color:var(--err); color:var(--err); }
+  .progress-wrap { height:3px; background:var(--surface-2); width:100%; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%; transition:width .25s ease; }
+
+  main.deck { flex:1; position:relative; overflow:hidden; }
+  section.slide { position:absolute; inset:0; padding:24px 40px; overflow-y:auto; display:none; flex-direction:column; gap:15px; max-width:1280px; margin:0 auto; animation:fadeIn .22s ease; }
+  section.slide.active { display:flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  h1 { font-size:clamp(26px,3.2vw,38px); line-height:1.15; }
+  h2 { font-size:clamp(20px,2.2vw,26px); color:var(--accent); }
+  h3 { font-size:15px; margin-bottom:6px; color:var(--text); }
+  p, li { font-size:14px; line-height:1.55; color:var(--muted); }
+  strong { color:var(--text); }
+  code { font-family:'Cascadia Code',Consolas,monospace; font-size:12.5px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  @media (max-width:900px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } section.slide { padding:18px; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow); }
+  .card.accent { border-left:4px solid var(--accent); }
+  .card.ok { border-left:4px solid var(--ok); }
+  .card.warn { border-left:4px solid var(--warn); }
+  .card.err { border-left:4px solid var(--err); }
+  .quote { padding:14px 18px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); font-size:16px; font-weight:600; color:var(--text); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab { padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-size:12.5px; font-weight:600; }
+  .tab.active { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--accent); background:var(--surface-2); }
+  input.text-in { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:8px 11px; border-radius:8px; font-size:13px; width:260px; }
+  .meter { height:14px; background:var(--surface-2); border-radius:999px; overflow:hidden; margin-top:8px; }
+  .meter-fill { height:100%; width:0%; background:var(--accent); transition:width .12s linear; }
+  .char-strip { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .ch { padding:4px 7px; border-radius:6px; border:1px solid var(--border); font-family:Consolas,monospace; font-size:12px; background:var(--surface-2); }
+  .ch.cur { border-color:var(--accent); background:rgba(56,189,248,0.22); color:var(--text); font-weight:700; transform:scale(1.1); }
+  .ch.done { opacity:0.55; }
+  .byte-chip { display:inline-block; padding:4px 8px; margin:3px; border-radius:6px; background:var(--surface-2); border:1px solid var(--border); font-family:Consolas,monospace; font-size:12px; }
+  .byte-chip.multi { border-color:var(--warn); color:var(--warn); font-weight:700; }
+  #overview { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:50; display:none; flex-direction:column; padding:28px; overflow-y:auto; }
+  #overview.open { display:flex; }
+  .ov-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-top:16px; }
+  .ov-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; }
+  .ov-card:hover,.ov-card.active { border-color:var(--accent); }
+  footer.bottombar { display:flex; justify-content:space-between; padding:8px 20px; background:var(--surface); border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .check-item { display:flex; align-items:flex-start; gap:8px; margin:7px 0; cursor:pointer; }
+  .check-item input { margin-top:3px; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span>PinjamLab</span>
+    <span class="pill">Modul 4 · GUI, Event & File I/O</span>
+    <span style="color:var(--muted);font-weight:500;">tkinter (Python) + CSV Parser (C++20)</span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()">◀ Prev</button>
+    <span id="counter" style="font-size:12px;font-weight:700;min-width:48px;text-align:center;">1 / 9</span>
+    <button class="btn" onclick="nextSlide()">Next ▶</button>
+    <button class="btn" onclick="toggleOverview()">Grid (G)</button>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    <button class="btn" onclick="toggleFullscreen()">⛶ Full</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main class="deck">
+  <!-- SLIDE 1 -->
+  <section class="slide active" data-title="1. 4 Lapisan Modul 4 & Mindset UI Thread">
+    <span class="pill" style="width:fit-content;">Sub-CPMK-5 · Laboratorium Pemrograman II (25MP7716G014)</span>
+    <h1>Modul 4: GUI, Event-Driven &amp; File I/O</h1>
+    <p>S1 Informatika — Fakultas Teknik — Universitas Muhammadiyah Surabaya · Domain: <strong>PinjamLab</strong></p>
+    <div class="quote">Mindset Modul 4: “Apakah ini berjalan pada UI thread?”</div>
+    <div class="grid-4">
+      <div class="card accent"><span class="pill">Lapisan 1</span><h3 style="margin-top:8px;">Bangun Permukaan</h3><p>Widget <code>tkinter</code>, container <code>grid()</code>, widget tree, &amp; state machine (<code>IDLE/WORKING/FILTERING/ERROR/DONE</code>).</p></div>
+      <div class="card accent"><span class="pill">Lapisan 2</span><h3 style="margin-top:8px;">Rangkai Perilaku</h3><p>Event loop <code>mainloop()</code>, event queue, dispatch handler, &amp; pemisahan View vs <code>CatalogService</code>.</p></div>
+      <div class="card accent"><span class="pill">Lapisan 3</span><h3 style="margin-top:8px;">Jangan Blokir</h3><p>Worker thread (<code>daemon=True</code>) + <code>queue.Queue</code> + polling <code>after(100)</code> agar UI tidak membeku.</p></div>
+      <div class="card accent"><span class="pill">Lapisan 4</span><h3 style="margin-top:8px;">Persisten</h3><p>UTF-8 eksplisit, <code>pathlib</code>/<code>std::filesystem</code>, parser CSV C++20 byte-identical, &amp; round-trip CSV/JSON.</p></div>
+    </div>
+    <div class="card ok"><strong>Fitur Orisinal Modul 4:</strong> Tombol &amp; handler <code>_on_member_summary()</code> (Member Summary) + state <code>STATE_FILTERING</code> di <code>app/view.py</code> · 0 perubahan pada <code>domain/</code> &amp; <code>service/</code>.</div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-title="2. Studi Pendahuluan (Q1–Q5 & Python 2→3)">
+    <h2>Studi Pendahuluan: Dasar Konseptual (Q1–Q5)</h2>
+    <div class="tabs" id="qTabs">
+      <button class="tab active" onclick="showQ(0)">Q1 · Event Loop</button>
+      <button class="tab" onclick="showQ(1)">Q2 · Thread & UI</button>
+      <button class="tab" onclick="showQ(2)">Q3 · Byte & UTF-8</button>
+      <button class="tab" onclick="showQ(3)">Q4 · Round-Trip</button>
+      <button class="tab" onclick="showQ(4)">Q5 · Python 2 → 3</button>
+    </div>
+    <div class="card" id="qContent"></div>
+  </section>
+
+  <!-- SLIDE 3: Simulator (a) UI Freeze Blocking vs Worker Thread -->
+  <section class="slide" data-title="3. Simulator UI Freeze vs Worker Thread">
+    <h2>(a) Simulator Interaktif: Blocking UI Thread vs Worker Thread + Queue</h2>
+    <p>Klik salah satu mode di bawah untuk mensimulasikan impor 5.000 baris selama ~2 detik sambil mencoba tombol <strong>Uji Klik UI</strong>.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn danger" onclick="simFreeze(true)">Jalankan Impor BLOCKING (UI Thread)</button>
+      <button class="btn primary" onclick="simFreeze(false)">Jalankan Impor THREADED (Queue + after)</button>
+      <button class="btn" onclick="uiClickTest()">Uji Klik UI (<span id="clickCount">0</span>)</button>
+      <span id="simStatus" class="pill">Status: IDLE</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Progress Impor CSV</h3>
+        <div class="meter"><div class="meter-fill" id="impBar"></div></div>
+        <p style="margin-top:8px;" id="impInfo">Siap dijalankan.</p>
+      </div>
+      <div class="card">
+        <h3>Detak Event Loop (UI Ticks)</h3>
+        <p style="font-size:24px;font-weight:800;color:var(--ok);" id="tickCount">0 ticks</p>
+        <p id="gapInfo">Max gap terukur di mesin nyata: Blocking <strong>2199.2 ms</strong> vs Threaded <strong>139.9 ms</strong> (15,7× lebih rendah).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: Simulator (b) Mojibake UTF-8 vs Latin-1 -->
+  <section class="slide" data-title="4. Demo Mojibake UTF-8 vs Latin-1">
+    <h2>(b) Demo Interaktif: Byte UTF-8 vs Mojibake Latin-1</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input class="text-in" id="encInput" value="Müller — Niño García" oninput="renderMojibake()" />
+      <button class="btn" onclick="setEncSample('Müller')">Müller</button>
+      <button class="btn" onclick="setEncSample('Niño García')">Niño García</button>
+      <button class="btn" onclick="setEncSample('PinjamLab — Rp 60.000')">PinjamLab</button>
+    </div>
+    <div class="grid-2">
+      <div class="card accent">
+        <h3>Byte Mentah UTF-8 (Hex)</h3>
+        <div id="utf8Bytes"></div>
+        <p style="margin-top:8px;" id="lenCompare"></p>
+      </div>
+      <div class="card err">
+        <h3>Didekode Keliru sebagai Latin-1 (Mojibake!)</h3>
+        <p style="font-size:24px;font-weight:700;color:var(--err);margin:8px 0;" id="mojibakeOut"></p>
+        <p><strong>Tanpa exception!</strong> Latin-1 menerima setiap byte <code>0x00–0xFF</code> sebagai karakter valid → korupsi data senyap.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: Simulator (c) CSV Parser State Machine -->
+  <section class="slide" data-title="5. Visualizer State Machine Parser CSV">
+    <h2>(c) Visualizer State Machine Parser CSV (Karakter demi Karakter)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn primary" onclick="csvStep()">Langkah Berikutnya ▶</button>
+      <button class="btn" onclick="csvRunAll()">Jalankan Semua</button>
+      <button class="btn danger" onclick="csvReset()">Reset</button>
+      <span class="pill" id="csvStateBadge">State: START</span>
+    </div>
+    <div class="card">
+      <h3>Input Patologis: <code>L-111,"Chan, Wei","Note ""OK"""</code></h3>
+      <div class="char-strip" id="charStrip"></div>
+    </div>
+    <div class="grid-2">
+      <div class="card accent">
+        <h3>Buffer Field Saat Ini</h3>
+        <p style="font-family:Consolas,monospace;font-size:16px;color:var(--text);" id="csvBuf">""</p>
+        <p style="margin-top:6px;" id="csvReason">Klik Langkah Berikutnya untuk menelusuri state machine RFC 4180.</p>
+      </div>
+      <div class="card ok">
+        <h3>Field yang Sudah Diparsing</h3>
+        <ol id="csvFields" style="padding-left:20px;margin-top:6px;"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: (d) Tabel Round-Trip CSV vs JSON -->
+  <section class="slide" data-title="6. Perbandingan Round-Trip CSV vs JSON">
+    <h2>(d) Perbandingan Fidelitas Round-Trip: CSV vs JSON</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Field <code>Loan</code></th><th>Tipe Asli</th><th>CSV Mentah</th><th>JSON Mentah</th><th>Verifikasi <code>test_roundtrip.py</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>loan_id / tag / note</code></td><td><code>str</code></td><td style="color:var(--ok);">Utuh (<code>str</code>)</td><td style="color:var(--ok);">Utuh (<code>str</code>)</td><td>PASS (termasuk Unicode &amp; quoting)</td></tr>
+          <tr><td><code>days / rate</code></td><td><code>int</code></td><td style="color:var(--err);">Hilang → <code>"7"</code> (<code>str</code>)</td><td style="color:var(--ok);">Utuh (<code>7</code>, <code>int</code>)</td><td><code>test_csv_loses_the_int_type</code> PASS</td></tr>
+          <tr><td><code>returned</code></td><td><code>bool</code></td><td style="color:var(--err);">Hilang → <code>"True"</code></td><td style="color:var(--ok);">Utuh (<code>true</code>)</td><td><code>test_json_preserves_int_and_bool</code> PASS</td></tr>
+          <tr><td><code>due_date</code> (ISO 8601)</td><td><code>date</code></td><td style="color:var(--err);">Hilang → <code>str</code></td><td style="color:var(--err);"><code>TypeError</code> / <code>str</code></td><td><code>test_neither_format_has_a_native_date_type</code> PASS</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card ok"><strong>Kesimpulan:</strong> Kedua format butuh konverter eksplisit di <code>io/</code> (<code>int()</code>, <code>date.fromisoformat()</code>) + <code>encoding="utf-8"</code> eksplisit agar round-trip 100% lossless.</div>
+  </section>
+
+  <!-- SLIDE 7: Hasil Nyata Praktikum 1-3 -->
+  <section class="slide" data-title="7. Hasil Nyata Praktikum 1–3">
+    <h2>Hasil Nyata Praktikum 1–3 (100% PASS)</h2>
+    <div class="grid-3">
+      <div class="card ok"><h3>C++20 Parser CSV</h3><p><code>test_csv</code>: <strong>9/9 PASS</strong> (<code>-Wall -Wextra -Werror</code>, 0 warning).</p><p style="margin-top:6px;">SHA-256 <code>csv_dump</code> identik byte-per-byte dengan Python <code>csv</code> pada <code>pathological.csv</code> &amp; <code>my-loans.csv</code>.</p></div>
+      <div class="card accent"><h3>Python Purity &amp; View</h3><p><code>pytest</code>: <strong>13/13 PASS</strong> (2.36s).</p><p style="margin-top:6px;"><code>test_tkinter_appears_only_in_app</code> <strong>CLEAN</strong>; fitur orisinal <code>_on_member_summary()</code> lulus tanpa membuka window.</p></div>
+      <div class="card warn"><h3>Pengukuran Freeze Nyata</h3><p>300.000 baris (<code>2070 ms</code>):</p><p style="margin-top:6px;">Blocking: <strong>6 ticks</strong>, max gap <strong>2199.2 ms</strong>.<br>Threaded: <strong>35 ticks</strong>, max gap <strong>139.9 ms</strong> (<strong>15,7×</strong> lebih responsif).</p></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: Analisis A1-A4 & Rubrik -->
+  <section class="slide" data-title="8. Ringkasan Analisis A1–A4 & Rubrik">
+    <h2>Ringkasan Laporan Analisis (A1–A4) &amp; Rubrik Penilaian</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Intisari Analisis A1–A4</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>A1 (Jejak Klik):</strong> OS → Event Queue → <code>mainloop()</code> → <code>_on_member_summary()</code> → <code>CatalogService.find_member()</code> → <code>_status.configure()</code> → Redraw.</li>
+          <li><strong>A2 (Diff &amp; Beda):</strong> Byte-identical di <code>pathological.csv</code> &amp; <code>my-loans.csv</code>; bisa berbeda pada <strong>UTF-8 BOM (<code>0xEF 0xBB 0xBF</code>)</strong> atau kutip tak tertutup di EOF.</li>
+          <li><strong>A3 (Freeze):</strong> Total waktu impor (~2070 ms) tidak turun karena I/O sama — yang membaik adalah <em>responsiveness</em> UI thread.</li>
+          <li><strong>A4 (Risiko Round-Trip):</strong> (1) Excel menyimpan ulang sebagai Latin-1/cp1252; (2) ID berawalan nol berubah jadi <code>int</code> / tanggal lokal <code>01/03/2026</code> ambigu.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rubrik Penilaian Modul 4 (Verbatim RPS)</h3>
+        <table>
+          <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+          <tbody>
+            <tr><td>Rancangan antarmuka (GUI)</td><td><strong>25%</strong></td></tr>
+            <tr><td>Event handling</td><td><strong>25%</strong></td></tr>
+            <tr><td>Penanganan berkas (file I/O)</td><td><strong>20%</strong></td></tr>
+            <tr><td>Kebenaran &amp; keberjalanan aplikasi</td><td><strong>20%</strong></td></tr>
+            <tr><td>Laporan/demo &amp; ketepatan waktu</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: Checklist Viva A5 -->
+  <section class="slide" data-title="9. Checklist Persiapan Viva (A5)">
+    <h2>Checklist Persiapan Pertahanan Lisan (Viva — A5)</h2>
+    <div class="card">
+      <label class="check-item"><input type="checkbox" /> <span><strong>Mengapa <code>queue.Queue</code> dan bukan <code>Lock</code>?</strong> Lock tidak melegalkan worker thread menyentuh widget Tcl/Tk; Queue memindahkan hasil ke UI thread lewat <code>after(100, _poll_import)</code>.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Baris Penyentuh Widget &amp; Thread-nya:</strong> Semua <code>_table.insert()</code> &amp; <code>_status.configure()</code> hanya berjalan di handler yang dipanggil <code>mainloop()</code> / <code>after()</code> (UI thread).</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Telusur Karakter <code>pathological.csv</code>:</strong> Jelaskan mengapa <code>split(",")</code> gagal pada <code>"Chan, Wei"</code> dan bagaimana <code>""</code> diparsing oleh state <code>QUOTE_IN_QUOTES</code>.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Dampak Jika <code>tkinter</code> Diimpor di <code>service/</code>:</strong> Merusak isolasi headless/CI, melanggar Dependency Rule, dan menghalangi integrasi SQLite di Modul 5.</span></label>
+    </div>
+    <div class="quote">Siap menuju Modul 5 (Capstone): SQLite, Anti-SQLi Parameterized, RAII Db/Stmt, Unit Testing &amp; Git!</div>
+  </section>
+</main>
+
+<div id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2>Ringkasan Semua Slide (Modul 4)</h2>
+    <button class="btn primary" onclick="toggleOverview()">✕ Tutup (Esc / G)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<footer class="bottombar">
+  <span>Navigasi: <strong>← / →</strong> atau <strong>Space</strong> · <strong>G</strong> Grid · <strong>F</strong> Fullscreen</span>
+  <span>PinjamLab Modul 4 · Offline-Ready HTML Presentation</span>
+</footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide'));
+  let cur = 0;
+  function showSlide(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    document.getElementById('ovGrid').innerHTML = slides.map((s, j) => `
+      <div class="ov-card ${j === cur ? 'active' : ''}" onclick="showSlide(${j});toggleOverview();">
+        <span class="pill">Slide ${j + 1}</span><h3 style="margin-top:8px;">${s.dataset.title}</h3>
+      </div>`).join('');
+  }
+  function nextSlide() { showSlide(cur + 1); }
+  function prevSlide() { showSlide(cur - 1); }
+  function toggleTheme() {
+    const h = document.documentElement;
+    const n = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    h.setAttribute('data-theme', n);
+    document.getElementById('themeBtn').textContent = n === 'dark' ? '☀ Light' : '🌙 Dark';
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  function toggleOverview() { document.getElementById('overview').classList.toggle('open'); }
+  document.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key === 'Escape') document.getElementById('overview').classList.remove('open');
+    else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+  });
+
+  // Slide 2: Q1-Q5
+  const qData = [
+    { t:'Q1 · Event Loop & Pembekuan Event Queue', b:'<p><code>mainloop()</code> tidur menunggu OS event, pop dari Event Queue, dispatch ke handler, lalu redraw. Jika handler memakan 11 detik, loop berhenti di Langkah 4 sehingga klik, resize, dan redraw menumpuk di queue → <strong>"Not Responding"</strong>.</p>' },
+    { t:'Q2 · Aturan UI Thread & Pola Queue + after()', b:'<p>Hanya UI thread yang boleh menyentuh widget; melanggarnya adalah <strong>data race</strong>. Worker thread (<code>daemon=True</code>) menaruh hasil ke <code>queue.Queue</code> (thread-safe), dan UI thread mengambilnya berkala via <code>after(100)</code> — prinsip identik dengan Web Worker + <code>postMessage()</code>.</p>' },
+    { t:'Q3 · Byte vs Karakter & Encoding UTF-8', b:'<p><code>"Müller"</code> = 6 karakter tetapi <strong>7 byte UTF-8</strong> (<code>4D C3 BC 6C 6C 65 72</code>). Didekode sebagai Latin-1 menjadi <code>"MÃ¼ller"</code> tanpa exception! Selalu sertakan <code>encoding="utf-8"</code> di Python &amp; gunakan <code>pathlib.Path</code> / <code>std::filesystem::path</code>.</p>' },
+    { t:'Q4 · Serialisasi & Round-Trip CSV vs JSON', b:'<p>CSV menyimpan semua nilai sebagai teks sehingga <code>int</code>, <code>bool</code>, dan <code>date</code> hilang tipenya; JSON mempertahankan <code>int</code> &amp; <code>bool</code> tetapi tetap tidak memiliki tipe <code>date</code> native. Quoting RFC 4180 wajib untuk koma, tanda kutip ganda (<code>""</code>), dan newline tersemat.</p>' },
+    { t:'Q5 · Insiden Pemisahan str/bytes Python 2 → 3 (2008–2020)', b:'<p>Migrasi 12 tahun memisahkan <code>str</code> (Unicode) dari <code>bytes</code> agar konversi tidak lagi implisit via ASCII. Sama seperti <code>Result&lt;T&gt;</code> di Modul 3, batas tipe eksplisit mengubah korupsi data senyap menjadi kegagalan keras dan lokal di batas I/O.</p>' }
+  ];
+  function showQ(i) {
+    document.querySelectorAll('#qTabs .tab').forEach((b, idx) => b.classList.toggle('active', idx === i));
+    document.getElementById('qContent').innerHTML = `<h3>${qData[i].t}</h3>${qData[i].b}`;
+  }
+  showQ(0);
+
+  // Slide 3: Freeze Simulator
+  let simTimer = null, clicks = 0, ticks = 0, simBusyBlocking = false;
+  function uiClickTest() {
+    if (simBusyBlocking) return;
+    clicks++;
+    document.getElementById('clickCount').textContent = clicks;
+  }
+  function simFreeze(blocking) {
+    clearInterval(simTimer);
+    ticks = 0; clicks = 0;
+    document.getElementById('clickCount').textContent = '0';
+    document.getElementById('tickCount').textContent = '0 ticks';
+    document.getElementById('impBar').style.width = '0%';
+    if (blocking) {
+      simBusyBlocking = true;
+      document.getElementById('simStatus').textContent = 'Status: FROZEN (UI Thread Terblokir!)';
+      document.getElementById('impInfo').textContent = 'Event loop berhenti total — klik UI tidak direspons selama ~2 detik...';
+      setTimeout(() => {
+        simBusyBlocking = false;
+        document.getElementById('impBar').style.width = '100%';
+        document.getElementById('tickCount').textContent = '1 tick (max gap ~2199 ms)';
+        document.getElementById('simStatus').textContent = 'Status: DONE (setelah freeze)';
+        document.getElementById('impInfo').textContent = 'Selesai, tetapi jendela sempat membeku sepanjang impor.';
+      }, 2000);
+    } else {
+      simBusyBlocking = false;
+      let pct = 0;
+      document.getElementById('simStatus').textContent = 'Status: WORKING (Worker Thread + Queue)';
+      document.getElementById('impInfo').textContent = 'Worker memproses 5.000 baris; coba klik tombol Uji Klik UI sekarang!';
+      simTimer = setInterval(() => {
+        pct += 5; ticks += 2;
+        document.getElementById('impBar').style.width = pct + '%';
+        document.getElementById('tickCount').textContent = ticks + ' ticks (responsif!)';
+        if (pct >= 100) {
+          clearInterval(simTimer);
+          document.getElementById('simStatus').textContent = 'Status: DONE (queue.get_nowait -> Treeview)';
+          document.getElementById('impInfo').textContent = 'Selesai! UI tetap responsif sepanjang impor (max gap nyata: 139.9 ms).';
+        }
+      }, 100);
+    }
+  }
+
+  // Slide 4: Mojibake Demo
+  function setEncSample(s) { document.getElementById('encInput').value = s; renderMojibake(); }
+  function renderMojibake() {
+    const s = document.getElementById('encInput').value;
+    const bytes = Array.from(new TextEncoder().encode(s));
+    document.getElementById('utf8Bytes').innerHTML = bytes.map(b =>
+      `<span class="byte-chip ${b >= 128 ? 'multi' : ''}">0x${b.toString(16).toUpperCase().padStart(2,'0')}</span>`
+    ).join('');
+    document.getElementById('lenCompare').innerHTML = `Python <code>len(s)</code> = <strong>${[...s].length} karakter</strong> · C++ <code>s.size()</code> = <strong>${bytes.length} byte</strong>`;
+    const latin1 = bytes.map(b => String.fromCharCode(b)).join('');
+    document.getElementById('mojibakeOut').textContent = latin1;
+  }
+  renderMojibake();
+
+  // Slide 5: CSV State Machine Visualizer
+  const csvSample = 'L-111,"Chan, Wei","Note ""OK"""';
+  let cIdx = 0, cState = 'START', cBuf = '', cFields = [];
+  function renderCsv() {
+    document.getElementById('csvStateBadge').textContent = 'State: ' + cState;
+    document.getElementById('csvBuf').textContent = JSON.stringify(cBuf);
+    document.getElementById('charStrip').innerHTML = [...csvSample].map((ch, i) =>
+      `<span class="ch ${i === cIdx ? 'cur' : (i < cIdx ? 'done' : '')}">${ch === ' ' ? '␣' : ch}</span>`
+    ).join('');
+    document.getElementById('csvFields').innerHTML = cFields.map(f => `<li><code>${f}</code></li>`).join('');
+  }
+  function csvStep() {
+    if (cIdx > csvSample.length) return;
+    if (cIdx === csvSample.length) {
+      cFields.push(cBuf); cBuf = ''; cState = 'END'; cIdx++;
+      document.getElementById('csvReason').textContent = 'EOF tercapai → flush field terakhir ke hasil.';
+      renderCsv(); return;
+    }
+    const ch = csvSample[cIdx++];
+    let reason = '';
+    if (cState === 'START') {
+      if (ch === '"') { cState = 'IN_QUOTES'; reason = 'Kutip pembuka → masuk state IN_QUOTES.'; }
+      else if (ch === ',') { cFields.push(cBuf); cBuf = ''; reason = 'Koma → akhiri field kosong.'; }
+      else { cState = 'UNQUOTED'; cBuf += ch; reason = `Karakter '${ch}' → masuk UNQUOTED.`; }
+    } else if (cState === 'UNQUOTED') {
+      if (ch === ',') { cFields.push(cBuf); cBuf = ''; cState = 'START'; reason = 'Koma di luar kutip → simpan field, kembali ke START.'; }
+      else { cBuf += ch; reason = `Tambahkan '${ch}' ke buffer.`; }
+    } else if (cState === 'IN_QUOTES') {
+      if (ch === '"') { cState = 'QUOTE_IN_QUOTES'; reason = 'Menemui kutip di dalam IN_QUOTES → cek apakah escaped "" atau penutup.'; }
+      else { cBuf += ch; reason = `Karakter '${ch}' (termasuk koma!) disalin literal di dalam kutip.`; }
+    } else if (cState === 'QUOTE_IN_QUOTES') {
+      if (ch === '"') { cBuf += '"'; cState = 'IN_QUOTES'; reason = 'Kutip ganda "" → sisipkan 1 tanda kutip literal, kembali ke IN_QUOTES.'; }
+      else if (ch === ',') { cFields.push(cBuf); cBuf = ''; cState = 'START'; reason = 'Kutip penutup diikuti koma → simpan field, kembali ke START.'; }
+    }
+    document.getElementById('csvReason').textContent = reason;
+    renderCsv();
+  }
+  function csvRunAll() { while (cIdx <= csvSample.length) csvStep(); }
+  function csvReset() { cIdx = 0; cState = 'START'; cBuf = ''; cFields = []; document.getElementById('csvReason').textContent = 'Direset ke awal string.'; renderCsv(); }
+  csvReset();
+  showSlide(0);
+</script>
+</body>
+</html>
