@@ -1,0 +1,55 @@
+tag,model,category,daily_fine,condition
+OS-101,Rigol DS1054Z 50MHz,Oscilloscopes,60000,GOOD
+OS-102,Tektronix TBS1102C 100MHz,Oscilloscopes,60000,GOOD
+OS-103,Keysight DSOX1204G 70MHz,Oscilloscopes,60000,NEEDS_CHECK
+OS-104,Siglent SDS1104X-E 100MHz,Oscilloscopes,60000,GOOD
+OS-105,Rigol MSO5074 70MHz,Oscilloscopes,60000,GOOD
+OS-106,Tektronix MDO34 200MHz,Oscilloscopes,60000,GOOD
+OS-107,Keysight DSOX2014A 100MHz,Oscilloscopes,60000,GOOD
+OS-108,Hantek DSO2D15 150MHz,Oscilloscopes,60000,NEEDS_CHECK
+OS-109,Owon SDS1102 100MHz,Oscilloscopes,60000,GOOD
+OS-110,Siglent SDS2104X Plus,Oscilloscopes,60000,GOOD
+RB-101,Dobot Magician Lite 4-DOF,RoboticArms,75000,GOOD
+RB-102,Niryo Ned2 6-DOF,RoboticArms,75000,GOOD
+RB-103,uArm Swift Pro 4-DOF,RoboticArms,75000,GOOD
+RB-104,Elephant myCobot 280 Pi,RoboticArms,75000,NEEDS_CHECK
+RB-105,Dobot MG400 Desktop,RoboticArms,75000,GOOD
+RB-106,WLKATA Mirobot 6-DOF,RoboticArms,75000,GOOD
+RB-107,Yahboom DOFBOT AI Arm,RoboticArms,75000,GOOD
+RB-108,Interbotix WidowX 200,RoboticArms,75000,GOOD
+RB-109,Hiwonder xArm 1S 6-DOF,RoboticArms,75000,NEEDS_CHECK
+RB-110,xArm Lite 6 Industrial,RoboticArms,75000,GOOD
+LP-101,ThinkPad T14 Gen 4,Computing,50000,GOOD
+LP-102,Dell Latitude 5440,Computing,50000,GOOD
+LP-103,HP ProBook 450 G10,Computing,50000,GOOD
+LP-104,MacBook Air M2 16GB,Computing,55000,GOOD
+LP-105,Lenovo Legion 5 Pro,Computing,55000,GOOD
+LP-106,ASUS Zenbook 14 OLED,Computing,50000,GOOD
+LP-107,ThinkPad X1 Carbon G11,Computing,55000,GOOD
+LP-108,Dell Precision 3580,Computing,55000,NEEDS_CHECK
+LP-109,Acer TravelMate P4,Computing,50000,GOOD
+LP-110,Framework Laptop 13,Computing,50000,GOOD
+PR-101,Epson EB-X51 XGA,Optics,35000,GOOD
+PR-102,BenQ MS550 SVGA,Optics,35000,GOOD
+PR-103,Epson EB-FH06 FullHD,Optics,40000,GOOD
+PR-104,ViewSonic PA503S,Optics,35000,GOOD
+PR-105,Optoma X400LVe,Optics,35000,NEEDS_CHECK
+MC-101,Olympus CX23 Binocular,Optics,75000,GOOD
+MC-102,Zeiss Primostar 3,Optics,75000,GOOD
+MC-103,Nikon Eclipse E200,Optics,75000,GOOD
+MC-104,Leica DM500 LED,Optics,75000,GOOD
+MC-105,Motic BA210E Digital,Optics,70000,NEEDS_CHECK
+SP-101,Hach DR900 Colorimeter,Instrumentation,90000,GOOD
+SP-102,Shimadzu UV-1900i,Instrumentation,150000,GOOD
+SP-103,Fluke 87V Multimeter,Instrumentation,45000,GOOD
+SP-104,Keysight 34461A DMM,Instrumentation,65000,GOOD
+SP-105,Rohde Schwarz FPC1000,Instrumentation,130000,NEEDS_CHECK
+TC-101,FLIR E8-XT Thermal,Thermal,110000,GOOD
+TC-102,Fluke Ti32 Imager,Thermal,110000,GOOD
+TC-103,Seek Thermal RevealPRO,Thermal,80000,GOOD
+TC-104,FLIR C5 Pocket Cam,Thermal,85000,GOOD
+TC-105,Testo 868s Thermal,Thermal,95000,GOOD
+OS-101,Rigol DS1054Z Duplicate Row,Oscilloscopes,60000,GOOD
+RB-101,Dobot Magician Duplicate Row,RoboticArms,75000,GOOD
+LP-101,ThinkPad T14 Duplicate Row,Computing,50000,GOOD
+OS-102,Tektronix TBS1102C Duplicate Row,Oscilloscopes,60000,GOOD

@@ -79,6 +79,32 @@ public:
         return hits;
     }
 
+    // Extended search (Lab 2.3): supports exact-tag O(1) hash lookup,
+    // case-insensitive model/tag substring match O(n), and category filtering.
+    [[nodiscard]] std::vector<Item> search(const std::string& query,
+                                           const std::string& categoryFilter,
+                                           bool exactTag = false) const {
+        std::vector<Item> hits;
+        if (exactTag) {
+            if (const auto found = repo_.findById(query); found.has_value()) {
+                if (categoryFilter.empty() || found->category == categoryFilter) {
+                    hits.push_back(*found);
+                }
+            }
+            return hits;
+        }
+        const std::string q = toLower(query);
+        for (const Item& it : repo_.all()) {
+            if (!categoryFilter.empty() && it.category != categoryFilter) continue;
+            if (q.empty() ||
+                toLower(it.tag).find(q) != std::string::npos ||
+                toLower(it.model).find(q) != std::string::npos) {
+                hits.push_back(it);
+            }
+        }
+        return hits;
+    }
+
     [[nodiscard]] std::vector<Item> byCategory(const std::string& category) const {
         std::vector<Item> hits;
         for (const Item& it : repo_.all())

@@ -4,11 +4,14 @@
 // behaviour.
 
 #include "mini_catch.hpp"
+#include "pinjamlab/structures/binary_tree.hpp"
 #include "pinjamlab/structures/hash_map.hpp"
 #include "pinjamlab/structures/linked_list.hpp"
 #include "pinjamlab/structures/queue.hpp"
 #include "pinjamlab/structures/stack.hpp"
 
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -114,6 +117,65 @@ TEST_CASE("HashMap: rehash preserves every entry and lowers the load factor") {
         REQUIRE(got.has_value());
         REQUIRE(*got == i * i);
     }
+}
+
+TEST_CASE("CategoryTree: DFS (Stack) and BFS (Queue) produce exact expected order") {
+    CategoryTree tree("Catalog");
+    auto* comp = tree.addChild(tree.root(), "Computing");
+    auto* opt  = tree.addChild(tree.root(), "Optics");
+    auto* eng  = tree.addChild(tree.root(), "Engineering");
+    tree.addChild(comp, "Laptops");
+    tree.addChild(opt, "Projectors");
+    tree.addChild(eng, "Oscilloscopes");
+    tree.addChild(eng, "RoboticArms");
+
+    const std::vector<std::string> expectedDfs = {
+        "Catalog", "Computing", "Laptops", "Optics", "Projectors",
+        "Engineering", "Oscilloscopes", "RoboticArms"
+    };
+    const std::vector<std::string> expectedBfs = {
+        "Catalog", "Computing", "Optics", "Engineering",
+        "Laptops", "Projectors", "Oscilloscopes", "RoboticArms"
+    };
+    REQUIRE(tree.dfs() == expectedDfs);
+    REQUIRE(tree.bfs() == expectedBfs);
+}
+
+TEST_CASE("From-scratch match on my-catalog.csv: HashMap vs unordered_map & LinkedList vs vector") {
+    std::ifstream in("sample-data/my-catalog.csv");
+    REQUIRE(in.good());
+    std::string line;
+    std::getline(in, line); // header
+
+    HashMap<std::string, int> myMap;
+    std::unordered_map<std::string, int> stdMap;
+    LinkedList<std::string> myList;
+    std::vector<std::string> stdVec;
+
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+        std::istringstream ls(line);
+        std::string tag, model, cat, fineStr;
+        std::getline(ls, tag, ',');
+        std::getline(ls, model, ',');
+        std::getline(ls, cat, ',');
+        std::getline(ls, fineStr, ',');
+        const int fine = std::stoi(fineStr);
+        myMap.insert(tag, fine);
+        stdMap[tag] = fine;
+        myList.pushBack(tag);
+        stdVec.push_back(tag);
+    }
+
+    REQUIRE(myMap.size() == 50);
+    REQUIRE(myMap.size() == stdMap.size());
+    for (const auto& [k, v] : stdMap) {
+        const auto got = myMap.find(k);
+        REQUIRE(got.has_value());
+        REQUIRE(*got == v);
+    }
+    REQUIRE(myList.size() == 54);
+    REQUIRE(myList.toVector() == stdVec);
 }
 
 int main() { return test_runner::runAll(); }

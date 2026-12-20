@@ -69,4 +69,24 @@ TEST_CASE("contains() goes through the index and agrees with byTag()") {
     REQUIRE(!svc.byTag("RA-999").has_value());
 }
 
+TEST_CASE("my-catalog.csv loads 50 unique rows, rejects 4 duplicates, and supports filtered search") {
+    CatalogService svc;
+    const std::size_t accepted = svc.load("sample-data/my-catalog.csv");
+    REQUIRE(accepted == 50);
+    REQUIRE(svc.rejected() == 4);
+    REQUIRE(svc.size() == 50);
+
+    // Exact tag lookup (O(1) via hash index)
+    const auto exact = svc.search("OS-101", "", true);
+    REQUIRE(exact.size() == 1);
+    REQUIRE(exact[0].category == "Oscilloscopes");
+    REQUIRE(exact[0].dailyFine == 60000);
+
+    // Case-insensitive substring + category filter
+    const auto dobotArms = svc.search("dobot", "RoboticArms", false);
+    REQUIRE(dobotArms.size() == 2); // RB-101 & RB-105
+    REQUIRE(svc.byCategory("Oscilloscopes").size() == 10);
+    REQUIRE(svc.byCategory("RoboticArms").size() == 10);
+}
+
 int main() { return test_runner::runAll(); }

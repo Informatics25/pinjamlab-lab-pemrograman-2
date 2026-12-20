@@ -5,10 +5,12 @@ from pathlib import Path
 import pytest
 
 from pinjamlab.catalog_service import CatalogService
+from pinjamlab.structures.category_tree import CategoryTree
 from pinjamlab.structures.linked_list import LinkedList
 from pinjamlab.structures.repository import Repository
 
 CATALOG = Path(__file__).resolve().parents[2] / "sample-data" / "sample-catalog.csv"
+MY_CATALOG = Path(__file__).resolve().parents[2] / "sample-data" / "my-catalog.csv"
 
 
 def test_linked_list_matches_list_on_the_same_operations():
@@ -95,3 +97,40 @@ def test_contains_agrees_with_by_tag():
     assert svc.by_tag("RA-003").daily_fine == 120000
     assert not svc.contains("RA-999")
     assert svc.by_tag("RA-999") is None
+
+
+def test_category_tree_dfs_and_bfs_match_cpp():
+    tree = CategoryTree("Catalog")
+    comp = tree.root.add_child("Computing")
+    opt = tree.root.add_child("Optics")
+    eng = tree.root.add_child("Engineering")
+    comp.add_child("Laptops")
+    opt.add_child("Projectors")
+    eng.add_child("Oscilloscopes")
+    eng.add_child("RoboticArms")
+
+    assert tree.dfs() == [
+        "Catalog", "Computing", "Laptops", "Optics", "Projectors",
+        "Engineering", "Oscilloscopes", "RoboticArms",
+    ]
+    assert tree.bfs() == [
+        "Catalog", "Computing", "Optics", "Engineering",
+        "Laptops", "Projectors", "Oscilloscopes", "RoboticArms",
+    ]
+
+
+def test_my_catalog_50_unique_4_duplicates_and_filtered_search():
+    svc = CatalogService()
+    assert svc.load(MY_CATALOG) == 50
+    assert svc.rejected == 4
+    assert len(svc) == 50
+
+    exact = svc.search("OS-101", exact_tag=True)
+    assert len(exact) == 1
+    assert exact[0].category == "Oscilloscopes"
+    assert exact[0].daily_fine == 60000
+
+    dobot_arms = svc.search("dobot", category="RoboticArms")
+    assert len(dobot_arms) == 2
+    assert len(svc.by_category("Oscilloscopes")) == 10
+    assert len(svc.by_category("RoboticArms")) == 10

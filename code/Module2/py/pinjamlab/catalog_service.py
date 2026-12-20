@@ -46,16 +46,28 @@ class CatalogService:
                     self._rejected += 1
         return accepted
 
-    def search(self, query: str) -> list[Item]:
-        """Case-insensitive substring match over tag and model.
-
-        O(n) by design: a substring search is not a key lookup, and no hash
-        index can answer one. The Lab 2 defect is a CALLER that runs this
-        inside a loop, not this function.
+    def search(
+        self,
+        query: str,
+        category: str | None = None,
+        exact_tag: bool = False,
+    ) -> list[Item]:
+        """Supports exact-tag O(1) lookup, case-insensitive model/tag substring
+        match O(n), and optional category filtering.
         """
+        if exact_tag:
+            found = self._repo.find_by_id(query)
+            if found is None:
+                return []
+            if category is not None and found.category != category:
+                return []
+            return [found]
         q = query.lower()
-        return [i for i in self._repo.all()
-                if q in i.tag.lower() or q in i.model.lower()]
+        return [
+            i for i in self._repo.all()
+            if (category is None or i.category == category)
+            and (not q or q in i.tag.lower() or q in i.model.lower())
+        ]
 
     def by_category(self, category: str) -> list[Item]:
         return [i for i in self._repo.all() if i.category == category]
