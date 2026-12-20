@@ -1,10 +1,58 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <title>Title</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinjamLab — Portal Praktikum Laboratorium Pemrograman II</title>
+  <style>
+    :root { --bg:#0b1120; --card:#111827; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); padding:40px 20px; line-height:1.6; }
+    .wrap { max-width:960px; margin:0 auto; }
+    h1 { font-size:32px; margin-bottom:8px; }
+    p.sub { color:var(--muted); margin-bottom:28px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; width:fit-content; }
+    .badge.done { background:rgba(52,211,153,0.16); color:var(--ok); }
+    .badge.pending { background:rgba(148,163,184,0.16); color:var(--muted); }
+    a.btn { display:inline-block; margin-top:auto; padding:8px 14px; border-radius:8px; background:var(--accent); color:#082f49; font-weight:700; text-decoration:none; font-size:13px; width:fit-content; }
+    a.btn:hover { filter:brightness(1.08); }
+  </style>
 </head>
 <body>
+  <div class="wrap">
+    <h1>PinjamLab — Laboratorium Pemrograman II</h1>
+    <p class="sub">S1 Informatika, Fakultas Teknik, Universitas Muhammadiyah Surabaya · Implementasi Berpasangan C++20 &amp; Python 3.12</p>
 
+    <div class="grid">
+      <div class="card">
+        <span class="badge done">Modul 1 · Selesai (100% PASS)</span>
+        <h2>OOP Lanjut</h2>
+        <p style="color:var(--muted);font-size:14px;">Enkapsulasi, <code>vtable/vptr</code>, FNV-1a <code>AssetTag</code>, RAII vs GC, <code>Oscilloscope</code>, <code>RoboticArm</code>, &amp; <code>EquipmentBundle</code>.</p>
+        <a class="btn" href="../modul-1-oop-lanjut/presentasi-modul-1.html">Buka Presentasi Modul 1 →</a>
+      </div>
+      <div class="card">
+        <span class="badge pending">Modul 2 · Berikutnya</span>
+        <h2>Struktur Data &amp; Template</h2>
+        <p style="color:var(--muted);font-size:14px;">Stack, Queue, LinkedList (Rule of Five), HashMap dari nol, &amp; benchmark 4 arah <code>-O2</code>.</p>
+      </div>
+      <div class="card">
+        <span class="badge pending">Modul 3 · Terjadwal</span>
+        <h2>Eksepsi &amp; Modularitas</h2>
+        <p style="color:var(--muted);font-size:14px;">Arsitektur 4 layer, kemurnian <code>domain/</code>, <code>Result&lt;T&gt;</code>, &amp; RAII <code>TxnGuard</code>.</p>
+      </div>
+      <div class="card">
+        <span class="badge pending">Modul 4 · Terjadwal</span>
+        <h2>GUI &amp; File I/O</h2>
+        <p style="color:var(--muted);font-size:14px;">Isolasi <code>tkinter</code> di <code>app/</code>, worker thread + <code>Queue</code>, &amp; CSV C++ byte-identical.</p>
+      </div>
+      <div class="card">
+        <span class="badge pending">Modul 5 · Capstone</span>
+        <h2>Basis Data, Testing &amp; Git</h2>
+        <p style="color:var(--muted);font-size:14px;">SQLite <code>PRAGMA foreign_keys = ON</code>, anti-SQLi parameterized, &amp; RAII <code>Db</code>/<code>Stmt</code>.</p>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
