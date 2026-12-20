@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinjamLab — Presentasi Interaktif Modul 3: Eksepsi & Modularitas</title>
+<style>
+  :root { --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --code-bg:#020617; --shadow:0 12px 32px rgba(0,0,0,0.45); }
+  [data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-2:#7c3aed; --ok:#059669; --warn:#d97706; --err:#e11d48; --code-bg:#0f172a; --shadow:0 10px 26px rgba(15,23,42,0.08); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  header.topbar { display:flex; align-items:center; justify-content:space-between; padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); gap:12px; }
+  .brand { font-weight:700; font-size:14px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:var(--accent); font-weight:600; }
+  .controls { display:flex; align-items:center; gap:8px; }
+  button.btn { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:6px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }
+  button.btn:hover { border-color:var(--accent); color:var(--accent); }
+  button.btn.primary { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  button.btn.danger { border-color:var(--err); color:var(--err); }
+  .progress-wrap { height:3px; background:var(--surface-2); width:100%; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%; transition:width .25s ease; }
+  main.deck { flex:1; position:relative; overflow:hidden; }
+  section.slide { position:absolute; inset:0; padding:24px 40px; overflow-y:auto; display:none; flex-direction:column; gap:14px; max-width:1280px; margin:0 auto; animation:fadeIn .22s ease; }
+  section.slide.active { display:flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  h1 { font-size:clamp(26px,3.2vw,38px); line-height:1.15; }
+  h2 { font-size:clamp(20px,2.2vw,26px); color:var(--accent); }
+  h3 { font-size:15px; margin-bottom:6px; color:var(--text); }
+  p, li { font-size:14px; line-height:1.55; color:var(--muted); }
+  strong { color:var(--text); }
+  code { font-family:'Cascadia Code',Consolas,monospace; font-size:12.5px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  @media (max-width:900px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } section.slide { padding:18px; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow); }
+  .card.accent { border-left:4px solid var(--accent); }
+  .card.ok { border-left:4px solid var(--ok); }
+  .card.warn { border-left:4px solid var(--warn); }
+  .card.err { border-left:4px solid var(--err); }
+  .quote { padding:14px 18px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); font-size:16px; font-weight:600; color:var(--text); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab { padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-size:12.5px; font-weight:600; }
+  .tab.active { background:var(--accent); color:#082f49; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--accent); background:var(--surface-2); }
+  .frame { padding:10px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); margin:6px 0; font-family:Consolas,monospace; font-size:12.5px; }
+  .frame.unwound { border-color:var(--ok); background:rgba(52,211,153,0.12); }
+  .frame.caught { border-color:var(--accent); background:rgba(56,189,248,0.16); }
+  #overview { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:50; display:none; flex-direction:column; padding:28px; overflow-y:auto; }
+  #overview.open { display:flex; }
+  .ov-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-top:16px; }
+  .ov-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; }
+  .ov-card:hover,.ov-card.active { border-color:var(--accent); }
+  footer.bottombar { display:flex; justify-content:space-between; padding:8px 20px; background:var(--surface); border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .check-item { display:flex; align-items:flex-start; gap:8px; margin:7px 0; cursor:pointer; }
+  .check-item input { margin-top:3px; accent-color:var(--accent); }
+  select { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:7px 10px; border-radius:8px; font-size:13px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span>PinjamLab</span><span class="pill">Modul 3 · Eksepsi & Modularitas</span><span style="color:var(--muted);">C++20 ↔ Python 3.13</span></div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()">◀ Prev</button>
+    <span id="counter" style="font-size:12px;font-weight:700;min-width:48px;text-align:center;">1 / 8</span>
+    <button class="btn" onclick="nextSlide()">Next ▶</button>
+    <button class="btn" onclick="toggleOverview()">Grid (G)</button>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    <button class="btn" onclick="toggleFullscreen()">⛶ Full</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main class="deck">
+  <!-- SLIDE 1 -->
+  <section class="slide active" data-title="1. 4 Lapisan Modul 3 & Mindset">
+    <span class="pill" style="width:fit-content;">Sub-CPMK-3 · Laboratorium Pemrograman II (25MP7716G014)</span>
+    <h1>Modul 3: Penanganan Eksepsi &amp; Pemrograman Modular</h1>
+    <p>S1 Informatika — Fakultas Teknik — Universitas Muhammadiyah Surabaya · Domain: <strong>PinjamLab</strong></p>
+    <div class="quote">Mindset Modul 3: “Jika ini gagal, siapa yang seharusnya menanganinya — dan bisakah mereka melakukan sesuatu atasnya?”</div>
+    <div class="grid-4">
+      <div class="card accent"><span class="pill">Lapisan 1</span><h3 style="margin-top:8px;">Klasifikasi</h3><p>Uji 2 pertanyaan: Exception (<code>LoanError</code>) vs expected outcome (<code>Result&lt;T&gt;</code>).</p></div>
+      <div class="card accent"><span class="pill">Lapisan 2</span><h3 style="margin-top:8px;">Unwind</h3><p>Stack unwinding LIFO, <code>noexcept</code> destructor, RAII <code>TxnGuard</code> vs <code>with</code> Python.</p></div>
+      <div class="card accent"><span class="pill">Lapisan 3</span><h3 style="margin-top:8px;">Penempatan</h3><p>Arsitektur 4 layer (<code>app → service → io → domain</code>) &amp; gerbang kemurnian <code>domain/</code>.</p></div>
+      <div class="card accent"><span class="pill">Lapisan 4</span><h3 style="margin-top:8px;">Bertahan</h3><p>Nol error ditelan, jaminan basic/strong/no-throw, &amp; golden-file <code>bad-requests.csv</code>.</p></div>
+    </div>
+    <div class="card ok"><strong>2 Subclass <code>LoanError</code> Orisinal:</strong> <code>ReservationConflict(tag, reservedBy, untilDate)</code> &amp; <code>FineCapReached(currentFine, maxCap)</code> · C++20 <strong>22/22 PASS</strong> · Python <strong>24/24 PASS</strong>.</div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-title="2. Studi Pendahuluan (Q1–Q5 & Ariane 5)">
+    <h2>Studi Pendahuluan: Dasar Konseptual (Q1–Q5)</h2>
+    <div class="tabs" id="qTabs">
+      <button class="tab active" onclick="showQ(0)">Q1 · Exception vs Result</button>
+      <button class="tab" onclick="showQ(1)">Q2 · Stack Unwinding</button>
+      <button class="tab" onclick="showQ(2)">Q3 · SRP & DIP</button>
+      <button class="tab" onclick="showQ(3)">Q4 · Jaminan Exception</button>
+      <button class="tab" onclick="showQ(4)">Q5 · Ariane 5 (1996)</button>
+    </div>
+    <div class="card" id="qContent"></div>
+  </section>
+
+  <!-- SLIDE 3: Simulator Kaskade borrow() & Stack Unwinding -->
+  <section class="slide" data-title="3. Simulator Kaskade borrow() & Unwinding">
+    <h2>Simulator Interaktif: Kaskade <code>borrow()</code> &amp; Stack Unwinding</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" onclick="simCascade('fmt')">Baris 3: <code>days="abc"</code></button>
+      <button class="btn" onclick="simCascade('unavail')">Baris 8: <code>LP-002</code> (Unavailable)</button>
+      <button class="btn" onclick="simCascade('quota')">Baris 9: <code>M-102</code> (Quota 2/2)</button>
+      <button class="btn primary" onclick="simCascade('res')">Orisinal: <code>ReservationConflict</code></button>
+      <button class="btn primary" onclick="simCascade('fine')">Orisinal: <code>FineCapReached</code></button>
+    </div>
+    <div class="grid-2">
+      <div class="card" id="stackFrames"></div>
+      <div class="card accent" id="cascadeOut"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: Result<T> vs throw & Refactor Lab 3.1 -->
+  <section class="slide" data-title="4. Result<T> vs throw & Refactor Lab 3.1">
+    <h2>Perbandingan <code>Result&lt;T&gt;</code> vs <code>throw</code> &amp; Hasil Refactor Lab 3.1</h2>
+    <div class="grid-2">
+      <div class="card accent">
+        <h3><code>[[nodiscard]] Result&lt;Loan&gt;</code> (<code>tryBorrow</code>)</h3>
+        <p>Kegagalan rutin (<code>EquipmentUnavailable</code>) tertulis eksplisit di return type; compiler memberi warning bila diabaikan.</p>
+        <p style="margin-top:8px;"><strong>Trade-off nyata:</strong> Karena 6 error kebijakan lain tetap <code>LoanError</code>, <code>runner</code> menangani <code>if (!outcome.ok())</code> sekaligus <code>catch (const LoanError&amp;)</code>.</p>
+      </div>
+      <div class="card ok">
+        <h3>Hasil Pengukuran <code>git diff --stat</code> (Lab 3.1)</h3>
+        <p style="font-family:Consolas,monospace;font-size:12px;margin-top:6px;">
+          runner.hpp (+8/-2), loan.hpp (+2/-1), loan_service.hpp (+13), test_result.cpp (+18)<br>
+          runner.py (+7/-2), loan_service.py (+10), test_result.py (+19)<br>
+          <strong>7 files changed, 77 insertions(+), 5 deletions(-)</strong>
+        </p>
+        <p style="margin-top:6px;">Prediksi <code>PREDICTION.md</code> (~4–6 file, 40–80 baris) <strong>sangat akurat</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: Pengecek Dependency Rule 4 Layer -->
+  <section class="slide" data-title="5. Pengecek Dependency Rule 4 Layer">
+    <h2>Pengecek Interaktif: Dependency Rule 4 Layer</h2>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <span>Dari layer:</span>
+      <select id="fromLayer" onchange="checkDep()"><option>app</option><option>service</option><option>io</option><option selected>domain</option></select>
+      <span>→ meng-include / import:</span>
+      <select id="toLayer" onchange="checkDep()"><option>app</option><option>service</option><option selected>io</option><option>domain</option></select>
+    </div>
+    <div class="card" id="depResult"></div>
+    <div class="card ok"><strong>Gerbang Kemurnian <code>run_tests.sh</code>:</strong> C++ <code>domain/</code> = <strong>0 violations</strong> · Python <code>domain/</code> = <strong>0 violations</strong> (bebas <code>fstream</code>, <code>iostream</code>, <code>csv</code>, <code>print(</code>, <code>open(</code>).</div>
+  </section>
+
+  <!-- SLIDE 6: Hasil Nyata Lab 1-3 & 2 Tabel Pembanding -->
+  <section class="slide" data-title="6. Hasil Nyata Lab 1–3 & Perbandingan">
+    <h2>Hasil Nyata Lab 1–3: RAII vs <code>with</code> &amp; Verifikasi</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Dimensi</th><th>RAII C++20 (<code>TxnGuard</code>)</th><th>Context Manager Python (<code>with txn_guard</code>)</th></tr></thead>
+        <tbody>
+          <tr><td>Melekat pada</td><td><strong>Objek</strong> (destructor <code>noexcept</code>)</td><td><strong>Blok <code>with</code></strong> (<code>__enter__</code> / <code>__exit__</code>)</td></tr>
+          <tr><td>Jika pemanggil lupa</td><td style="color:var(--ok);">Mustahil lupa (otomatis di <code>}</code>)</td><td style="color:var(--err);">Diam-diam bocor tanpa warning</td></tr>
+          <tr><td>Verifikasi Unit Test</td><td><code>test_raii</code> 4/4 PASS (rollback di exception path)</td><td><code>test_cleanup</code> 4/4 PASS (termasuk uji lupa <code>with</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card ok"><strong>Status Suite Modul 3:</strong> C++20 <strong>22/22 PASS</strong> (<code>-Wall -Wextra -Werror</code>, 0 warning, CLI exit code <code>1</code> pada <code>bad-requests.csv</code>) · Python 3.13 <strong>24/24 PASS</strong> (0.23s).</div>
+  </section>
+
+  <!-- SLIDE 7: Analisis A1-A4 & Rubrik -->
+  <section class="slide" data-title="7. Ringkasan Analisis A1–A4 & Rubrik">
+    <h2>Ringkasan Laporan Analisis (A1–A4) &amp; Rubrik Penilaian</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Intisari Analisis A1–A4</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>A1:</strong> Telusur baris 9 (<code>LP-003,M-102,7</code>): <code>CsvReader → Validator(ok) → borrow() → throw QuotaExceeded(2,2) → unwind → app/runner</code> → <code>row 9: Loan quota exceeded: 2 active, limit 2</code>.</li>
+          <li><strong>A2:</strong> <code>Result</code> &amp; throwing identik 100%; <code>TxnGuard</code> &amp; <code>with</code> rollback di exception path.</li>
+          <li><strong>A3:</strong> Membela <code>ReservationConflict</code> sebagai exception (membawa 3 konteks hingga <code>app</code>) beserta argumen kontranya.</li>
+          <li><strong>A4:</strong> Keterbatasan <code>Result&lt;T&gt;</code>: (1) call chain dalam 5+ frame; (2) konstruktor C++ tidak punya return value.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rubrik Penilaian Modul 3 (Verbatim RPS)</h3>
+        <table>
+          <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+          <tbody>
+            <tr><td>Strategi penanganan eksepsi &amp; cleanup</td><td><strong>30%</strong></td></tr>
+            <tr><td>Modularitas &amp; pemisahan tanggung jawab (SRP)</td><td><strong>30%</strong></td></tr>
+            <tr><td>Ketangguhan &amp; kebenaran program</td><td><strong>20%</strong></td></tr>
+            <tr><td>Kualitas &amp; kerapian kode</td><td><strong>10%</strong></td></tr>
+            <tr><td>Laporan/demo &amp; ketepatan waktu</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: Checklist Viva A5 -->
+  <section class="slide" data-title="8. Checklist Persiapan Viva (A5)">
+    <h2>Checklist Persiapan Pertahanan Lisan (Viva — A5)</h2>
+    <div class="card">
+      <label class="check-item"><input type="checkbox" /> <span><strong>Diff Error Ditelan:</strong> Jelaskan mengapa test gagal ditulis lebih dulu untuk <code>bad-requests.csv</code> dan mengapa <code>catch (...) {}</code> menghancurkan informasi.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Baris Cleanup Jalur Error:</strong> Tunjuk <code>~TxnGuard() noexcept</code> (dijalankan stack unwinding C++) dan blok <code>except Exception: db.rollback(); raise</code> di Python.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Justifikasi Klasifikasi:</strong> Bela mengapa <code>EquipmentUnavailable</code> di-refactor menjadi <code>Result&lt;Loan&gt;</code> sementara <code>ReservationConflict</code> tetap <code>LoanError</code>.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Dampak Pelanggaran Dependency Rule:</strong> Jelaskan mengapa <code>domain/</code> meng-import <code>CsvReader</code> mematahkan gerbang <code>run_tests.sh</code> dan merusak reusabilitas Modul 4 &amp; 5.</span></label>
+    </div>
+  </section>
+</main>
+
+<div id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;"><h2>Ringkasan Semua Slide (Modul 3)</h2><button class="btn primary" onclick="toggleOverview()">✕ Tutup (Esc / G)</button></div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+<footer class="bottombar"><span>Navigasi: <strong>← / →</strong> atau <strong>Space</strong> · <strong>G</strong> Grid · <strong>F</strong> Fullscreen</span><span>PinjamLab Modul 3 · Offline-Ready HTML Presentation</span></footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide')); let cur = 0;
+  function showSlide(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    document.getElementById('ovGrid').innerHTML = slides.map((s, j) => `<div class="ov-card ${j===cur?'active':''}" onclick="showSlide(${j});toggleOverview();"><span class="pill">Slide ${j+1}</span><h3 style="margin-top:8px;">${s.dataset.title}</h3></div>`).join('');
+  }
+  function nextSlide() { showSlide(cur + 1); }
+  function prevSlide() { showSlide(cur - 1); }
+  function toggleTheme() { const h=document.documentElement, n=h.getAttribute('data-theme')==='dark'?'light':'dark'; h.setAttribute('data-theme',n); document.getElementById('themeBtn').textContent=n==='dark'?'☀ Light':'🌙 Dark'; }
+  function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  function toggleOverview() { document.getElementById('overview').classList.toggle('open'); }
+  document.addEventListener('keydown', e => { if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); nextSlide(); } else if (e.key==='ArrowLeft') { e.preventDefault(); prevSlide(); } else if (e.key.toLowerCase()==='g') toggleOverview(); else if (e.key==='Escape') document.getElementById('overview').classList.remove('open'); else if (e.key.toLowerCase()==='f') toggleFullscreen(); });
+
+  const qData = [
+    { t:'Q1 · Exception vs Expected Failure & Result<T>', b:'<p><strong>Uji 2 pertanyaan:</strong> (1) Rutin di operasi normal? (2) Pemanggil langsung bisa bertindak? Input negatif ditolak di <code>io/Validator</code> via <code>Result&lt;T&gt;</code>; disk penuh menjadi exception. <code>[[nodiscard]] Result&lt;T&gt;</code> menutup risiko unchecked exception.</p>' },
+    { t:'Q2 · Stack Unwinding, noexcept Destructor & RAII vs with', b:'<p>Unwinding menghancurkan objek lokal LIFO. Raw pointer <code>new</code>/<code>delete</code> bocor pada error path; <code>unique_ptr</code> aman. Destructor <strong>tidak boleh throw</strong> (memicu <code>std::terminate</code>). RAII melekat pada objek; <code>with</code> melekat pada blok.</p>' },
+    { t:'Q3 · SRP, DIP & Dependency Rule 4 Layer', b:'<p><code>app → service → io → domain</code>. Menambah JSON pada arsitektur berlapis hanya menyentuh 2 file (<code>io/</code> + <code>app/</code>), 0 baris di <code>domain/</code> &amp; <code>service/</code>.</p>' },
+    { t:'Q4 · Jaminan Exception (No-Throw, Strong, Basic)', b:'<p><strong>No-throw:</strong> destructor/swap. <strong>Strong:</strong> commit-or-rollback (lakukan operasi berisiko dulu sebelum mutasi <code>noexcept</code>). <strong>Basic:</strong> invariant utuh tanpa leak, lebih tepat untuk batch jutaan baris.</p>' },
+    { t:'Q5 · Insiden Ariane 5 Flight 501 (4 Juni 1996)', b:'<p>Hancur T+37 detik (~$370 juta; laporan ESA Inquiry Board Lions et al. 19 Juli 1996). Konversi float 64-bit → int 16-bit overflow pada kode alignment Ariane 4. Redundansi gagal karena <em>systematic fault</em> identik di kedua unit SRI.</p>' }
+  ];
+  function showQ(i) { document.querySelectorAll('#qTabs .tab').forEach((b,idx)=>b.classList.toggle('active',idx===i)); document.getElementById('qContent').innerHTML=`<h3>${qData[i].t}</h3>${qData[i].b}`; }
+  showQ(0);
+
+  const cascades = {
+    fmt: { frames:['app/runCatalogue() [CATCH Result]','io/Validator::validate() → Result::failure'], out:'<strong>Berhenti di Boundary io/!</strong> Domain tidak pernah melihat baris 3.<br><code>row 3: days is not a number: abc</code>' },
+    unavail: { frames:['app/runCatalogue() [if (!outcome.ok())]','service/LoanService::tryBorrow() → Result<Loan>::failure','service/LoanService::borrow() → throw EquipmentUnavailable'], out:'<strong>Lab 3.1 Refactor (Result&lt;Loan&gt;):</strong> Ditangkap di <code>tryBorrow()</code> sebagai outcome rutin.<br><code>row 8: Equipment already on loan: LP-002</code>' },
+    quota: { frames:['app/runCatalogue() [catch (const LoanError&)]','service/LoanService::tryBorrow() [unwind]','service/LoanService::borrow() → throw QuotaExceeded(2,2)'], out:'<strong>Stack Unwinding ke app/:</strong> Melintasi <code>tryBorrow()</code> tak tersentuh.<br><code>row 9: Loan quota exceeded: 2 active, limit 2</code>' },
+    res: { frames:['app/runCatalogue() [catch (const LoanError&)]','service/LoanService::tryBorrow() [unwind]','service/LoanService::borrow() → throw ReservationConflict'], out:'<strong>Subclass Orisinal 1:</strong> Membawa <code>(tag, reservedBy, untilDate)</code>.<br><code>row 4: Reservation conflict on LP-001: reserved by M-103 until 2026-12-31</code>' },
+    fine: { frames:['app/runCatalogue() [catch (const LoanError&)]','service/LoanService::tryBorrow() [unwind]','service/LoanService::borrow() → throw FineCapReached'], out:'<strong>Subclass Orisinal 2:</strong> Membawa <code>(currentFine, maxCap)</code>.<br><code>row 5: Fine cap reached: Rp 250000 &gt;= max Rp 200000</code>' }
+  };
+  function simCascade(k) {
+    const c = cascades[k];
+    document.getElementById('stackFrames').innerHTML = '<h3>Jejak Call Stack</h3>' + c.frames.map((f, i) => `<div class="frame ${i===0?'caught':'unwound'}">${f}</div>`).join('');
+    document.getElementById('cascadeOut').innerHTML = `<h3>Hasil Penanganan &amp; Output stderr</h3><p style="margin-top:8px;">${c.out}</p>`;
+  }
+  simCascade('quota');
+
+  const allowed = { app:['app','service','io','domain'], service:['service','domain'], io:['io','domain'], domain:['domain'] };
+  function checkDep() {
+    const f = document.getElementById('fromLayer').value, t = document.getElementById('toLayer').value;
+    const ok = allowed[f].includes(t);
+    const el = document.getElementById('depResult');
+    el.className = 'card ' + (ok ? 'ok' : 'err');
+    el.innerHTML = ok
+      ? `<h3>✓ SAH: <code>${f}/</code> boleh bergantung pada <code>${t}/</code></h3><p>Arah ketergantungan mengalir ke bawah menuju <code>domain/</code> murni.</p>`
+      : `<h3>✗ PELANGGARAN DEPENDENCY RULE: <code>${f}/</code> DILARANG bergantung pada <code>${t}/</code>!</h3><p>Pelanggaran ini langsung menggagalkan build (exit code 3) pada gerbang kemurnian <code>run_tests.sh</code>.</p>`;
+  }
+  checkDep();
+  showSlide(0);
+</script>
+</body>
+</html>

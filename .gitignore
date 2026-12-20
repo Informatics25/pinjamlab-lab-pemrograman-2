@@ -28,6 +28,10 @@ venv/
 .env.*
 !.env.example
 
+# Archives (keep local starter zips untracked)
+*.zip
+materials/zip/*.zip
+
 # IDE & OS
 .idea/
 .vscode/

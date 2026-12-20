@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinjamLab — Presentasi Interaktif Modul 1: OOP Lanjut</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #a78bfa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #fb7185;
+    --code-bg: #020617;
+    --shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-2: #7c3aed;
+    --ok: #059669;
+    --warn: #d97706;
+    --err: #e11d48;
+    --code-bg: #0f172a;
+    --shadow: 0 10px 26px rgba(15,23,42,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 20;
+    gap: 12px;
+  }
+  .brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(56,189,248,0.16); color: var(--accent); font-weight: 600;
+  }
+  .controls { display: flex; align-items: center; gap: 8px; }
+  button.btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all .15s ease;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+  button.btn.primary:hover { filter: brightness(1.08); color: #082f49; }
+  button.btn.danger { border-color: var(--err); color: var(--err); }
+  .progress-wrap { height: 3px; background: var(--surface-2); width: 100%; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .25s ease; }
+
+  main.deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  section.slide {
+    position: absolute;
+    inset: 0;
+    padding: 26px 40px 24px;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1280px;
+    margin: 0 auto;
+    animation: fadeIn .22s ease;
+  }
+  section.slide.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(20px, 2.3vw, 28px); line-height: 1.2; color: var(--accent); }
+  h3 { font-size: 15px; margin-bottom: 6px; color: var(--text); }
+  p, li { font-size: 14px; line-height: 1.55; color: var(--muted); }
+  strong { color: var(--text); }
+  code { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; font-size: 12.5px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } section.slide { padding: 18px; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card.accent { border-left: 4px solid var(--accent); }
+  .card.ok { border-left: 4px solid var(--ok); }
+  .card.warn { border-left: 4px solid var(--warn); }
+  .card.err { border-left: 4px solid var(--err); }
+
+  .quote {
+    padding: 14px 18px; border-radius: 10px;
+    background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.35);
+    font-size: 16px; font-weight: 600; color: var(--text);
+  }
+  pre {
+    background: var(--code-bg); color: #e2e8f0; padding: 14px; border-radius: 10px;
+    overflow-x: auto; font-size: 12.2px; line-height: 1.5; border: 1px solid #1e293b;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tab {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 12.5px; font-weight: 600;
+  }
+  .tab.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--accent); font-weight: 700; background: var(--surface-2); }
+  tr.highlight td { background: rgba(56,189,248,0.14); color: var(--text); font-weight: 600; }
+
+  .state-box {
+    display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    padding: 16px; background: var(--surface-2); border-radius: 10px;
+  }
+  .state-node {
+    padding: 12px 18px; border-radius: 10px; border: 2px solid var(--border);
+    font-weight: 700; font-size: 13px; transition: all .2s ease; background: var(--surface);
+  }
+  .state-node.current { border-color: var(--ok); background: rgba(52,211,153,0.16); color: var(--ok); transform: scale(1.06); }
+  .log-box {
+    background: var(--code-bg); color: #cbd5e1; padding: 12px; border-radius: 8px;
+    height: 145px; overflow-y: auto; font-family: Consolas, monospace; font-size: 12px; line-height: 1.45;
+  }
+  .log-ok { color: #34d399; }
+  .log-err { color: #fb7185; }
+
+  .bucket-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .bucket {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; min-height: 58px; font-size: 12px;
+  }
+  .bucket.hit { border-color: var(--accent); background: rgba(56,189,248,0.14); }
+  .bucket-id { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .tag-chip {
+    display: inline-block; padding: 2px 7px; border-radius: 6px; margin: 2px 2px 0 0;
+    background: var(--accent); color: #082f49; font-weight: 700; font-size: 11px;
+  }
+
+  .vtable-flow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .vtable-flow { grid-template-columns: 1fr; } }
+
+  /* Grid overview modal */
+  #overview {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.92); z-index: 50;
+    display: none; flex-direction: column; padding: 28px; overflow-y: auto;
+  }
+  #overview.open { display: flex; }
+  .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+  .ov-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; cursor: pointer; transition: all .15s ease;
+  }
+  .ov-card:hover, .ov-card.active { border-color: var(--accent); transform: translateY(-2px); }
+
+  footer.bottombar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 20px; background: var(--surface); border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .check-item { display: flex; align-items: flex-start; gap: 8px; margin: 7px 0; cursor: pointer; }
+  .check-item input { margin-top: 3px; accent-color: var(--accent); }
+  input.text-in {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 10px; border-radius: 8px; font-size: 13px; width: 180px;
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span>PinjamLab</span>
+    <span class="pill">Modul 1 · OOP Lanjut</span>
+    <span style="color:var(--muted);font-weight:500;">C++20 ↔ Python 3.12</span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()" title="Panah Kiri">◀ Prev</button>
+    <span id="counter" style="font-size:12px;font-weight:700;min-width:48px;text-align:center;">1 / 9</span>
+    <button class="btn" onclick="nextSlide()" title="Panah Kanan">Next ▶</button>
+    <button class="btn" onclick="toggleOverview()" title="Tombol G">Grid (G)</button>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    <button class="btn" onclick="toggleFullscreen()" title="Tombol F">⛶ Full</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main class="deck">
+  <!-- SLIDE 1: Pengantar & 4 Lapisan OOP Fisik -->
+  <section class="slide active" data-title="1. 4 Lapisan OOP Fisik & Mindset">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div>
+        <span class="pill">Sub-CPMK-1 · Laboratorium Pemrograman II (25MP7716G014)</span>
+        <h1 style="margin-top:8px;">Modul 1: Pemrograman Berorientasi Objek Lanjut</h1>
+        <p style="margin-top:6px;">S1 Informatika — Fakultas Teknik — Universitas Muhammadiyah Surabaya · Domain: <strong>PinjamLab</strong></p>
+      </div>
+    </div>
+    <div class="quote">
+      Mindset Modul 1: “Siapa yang memiliki objek ini, dan kapan objek ini dilepaskan?”
+    </div>
+    <div class="grid-4">
+      <div class="card accent">
+        <span class="pill">Lapisan 1</span>
+        <h3 style="margin-top:8px;">Rancangan</h3>
+        <p><strong>Apa yang harus selalu benar?</strong> Enkapsulasi, invariant kelas (<code>0 ≤ activeLoans ≤ max</code>), kontrak pure virtual (<code>= 0</code> / <code>abc.ABC</code>).</p>
+      </div>
+      <div class="card accent">
+        <span class="pill">Lapisan 2</span>
+        <h3 style="margin-top:8px;">Mekanisme</h3>
+        <p><strong>Bagaimana mesin menjalankannya?</strong> <code>vptr</code> di <code>+0x00</code>, <code>vtable</code> di <code>.rodata</code>, dynamic dispatch, & bahaya <em>object slicing</em>.</p>
+      </div>
+      <div class="card accent">
+        <span class="pill">Lapisan 3</span>
+        <h3 style="margin-top:8px;">Kontrak</h3>
+        <p><strong>Kapan dua objek sama?</strong> Semantik nilai <code>AssetTag</code>, 4 aksioma ekuivalensi, & kontrak FNV-1a: <code>a == b ⇒ h(a) == h(b)</code>.</p>
+      </div>
+      <div class="card accent">
+        <span class="pill">Lapisan 4</span>
+        <h3 style="margin-top:8px;">Masa Hidup</h3>
+        <p><strong>Siapa pemiliknya & kapan mati?</strong> RAII deterministik (<code>unique_ptr</code>/<code>shared_ptr</code>), GC Python, & komposisi <code>EquipmentBundle</code>.</p>
+      </div>
+    </div>
+    <div class="card ok">
+      <strong>Karya Orisinal Modul 1:</strong> Subclass <code>Oscilloscope</code> (Rp 60.000/hari · <code>bandwidthMHz</code>, <code>channels</code>) &amp; <code>RoboticArm</code> (Rp 75.000/hari · <code>dof</code>, <code>payloadGrams</code>) + Varian Bundel ke-3 <code>MechatronicsKit</code>.
+    </div>
+  </section>
+
+  <!-- SLIDE 2: Studi Pendahuluan Q1-Q5 -->
+  <section class="slide" data-title="2. Studi Pendahuluan (Q1–Q5)">
+    <h2>Studi Pendahuluan: Dasar Konseptual (Q1–Q5)</h2>
+    <div class="tabs" id="qTabs">
+      <button class="tab active" onclick="showQ(0)">Q1 · Enkapsulasi</button>
+      <button class="tab" onclick="showQ(1)">Q2 · Vtable & Slicing</button>
+      <button class="tab" onclick="showQ(2)">Q3 · Kontrak Hash</button>
+      <button class="tab" onclick="showQ(3)">Q4 · RAII vs GC</button>
+      <button class="tab" onclick="showQ(4)">Q5 · Tony Hoare (1965)</button>
+    </div>
+    <div class="card" id="qContent"></div>
+    <div style="font-size:12px;color:var(--muted);">
+      <strong>Rujukan Wajib:</strong> [U1] Stroustrup <em>A Tour of C++</em> Bab 2–4 · [U2] Meyers <em>Effective Modern C++</em> Items 7, 8, 18, 21 · [U3] Ramalho <em>Fluent Python</em> Bab 11, 13, 14 · [P2] Martin <em>Clean Architecture</em> Bab 5.
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Switcher Kode C++20 vs Python 3.12 -->
+  <section class="slide" data-title="3. Switcher Kode C++20 vs Python 3.12">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2>(a) Switcher Implementasi Berpasangan: C++20 ↔ Python 3.12</h2>
+      <div class="tabs" style="margin:0;">
+        <button class="tab active" id="langCpp" onclick="setLang('cpp')">C++20 (Mekanisme)</button>
+        <button class="tab" id="langPy" onclick="setLang('py')">Python 3.12 (Idiom)</button>
+      </div>
+    </div>
+    <div class="tabs" id="snipTabs">
+      <button class="tab active" onclick="setSnip('osc')">Oscilloscope</button>
+      <button class="tab" onclick="setSnip('arm')">RoboticArm</button>
+      <button class="tab" onclick="setSnip('hash')">AssetTag FNV-1a</button>
+      <button class="tab" onclick="setSnip('bundle')">EquipmentBundle (Composite)</button>
+    </div>
+    <pre id="codeView"></pre>
+    <div class="card accent" id="codeNote"></div>
+  </section>
+
+  <!-- SLIDE 4: Simulator State Machine Equipment -->
+  <section class="slide" data-title="4. Simulator State Machine Equipment">
+    <h2>(b) Simulator Interaktif: State Machine <code>Equipment</code></h2>
+    <p>Uji dinding invariant state pada <code>Oscilloscope("OS-002")</code>. Transisi ilegal wajib melempar <code>std::runtime_error</code> / <code>RuntimeError</code> tanpa mengubah state.</p>
+    <div class="state-box">
+      <div class="state-node current" id="st-AVAILABLE">AVAILABLE</div>
+      <span>⇄</span>
+      <div class="state-node" id="st-LOANED">LOANED</div>
+      <span style="margin:0 8px;">|</span>
+      <div class="state-node" id="st-MAINTENANCE">MAINTENANCE<br><small>(UNDER_REPAIR)</small></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn primary" onclick="fsmAction('markLoaned')">markLoaned()</button>
+      <button class="btn primary" onclick="fsmAction('markReturned')">markReturned()</button>
+      <button class="btn" onclick="fsmAction('sendToRepair')">sendToRepair()</button>
+      <button class="btn" onclick="fsmAction('repaired')">repaired()</button>
+      <button class="btn danger" onclick="fsmReset()">Reset ke AVAILABLE</button>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Log Eksekusi Transisi</h3>
+        <div class="log-box" id="fsmLog"></div>
+      </div>
+      <div class="card">
+        <h3>Aturan Transisi Sah &amp; Ditolak</h3>
+        <table>
+          <thead><tr><th>State</th><th>Metode</th><th>Hasil</th></tr></thead>
+          <tbody>
+            <tr><td>AVAILABLE</td><td><code>markLoaned()</code></td><td style="color:var(--ok);">→ LOANED</td></tr>
+            <tr><td>LOANED</td><td><code>markReturned()</code></td><td style="color:var(--ok);">→ AVAILABLE</td></tr>
+            <tr><td>AVAILABLE</td><td><code>sendToRepair()</code></td><td style="color:var(--ok);">→ MAINTENANCE</td></tr>
+            <tr><td>MAINTENANCE</td><td><code>repaired()</code></td><td style="color:var(--ok);">→ AVAILABLE</td></tr>
+            <tr><td>LOANED / MAINT.</td><td><code>markLoaned()</code></td><td style="color:var(--err);">throw RuntimeError</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: Tracer Interaktif Dynamic Dispatch vptr -> vtable -->
+  <section class="slide" data-title="5. Tracer Dynamic Dispatch vptr → vtable">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2>(c) Tracer Interaktif: Dynamic Dispatch (Data Nyata GCC 13.1.0)</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn primary" onclick="selectDispatch(0)">i = 0 (Laptop)</button>
+        <button class="btn primary" onclick="selectDispatch(1)">i = 1 (Oscilloscope)</button>
+        <button class="btn primary" onclick="selectDispatch(2)">i = 2 (RoboticArm)</button>
+      </div>
+    </div>
+    <div class="vtable-flow" id="vtableFlow"></div>
+    <div class="card">
+      <h3>Tabel Analisis A1 — Hasil Pengukuran Alamat Memori Nyata</h3>
+      <table>
+        <thead>
+          <tr><th>i</th><th>Kelas</th><th>Alamat Heap</th><th>vptr (+0x00)</th><th>Slot 0 (~dtor)</th><th>Slot 2 (dailyFine)</th><th>Return</th><th>Akumulasi</th></tr>
+        </thead>
+        <tbody id="a1Body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: Simulator Hash FNV-1a & Penempatan Bucket -->
+  <section class="slide" data-title="6. Simulator Hash FNV-1a & Bucket">
+    <h2>(d) Simulator Hash FNV-1a 64-bit &amp; Penempatan Bucket (<code>AssetTag</code>)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input class="text-in" id="tagInput" placeholder="contoh:   os-001 " value="OS-001" />
+      <button class="btn primary" onclick="insertTagFromInput()">Sisipkan ke Set</button>
+      <button class="btn" onclick="runPreset5()">Muat 5 Elemen Lab 2.2</button>
+      <button class="btn danger" onclick="clearBuckets()">Kosongkan Set</button>
+      <span id="setStats" class="pill">Unik: 0 · Total Insert: 0</span>
+    </div>
+    <div class="bucket-grid" id="bucketGrid"></div>
+    <div class="card">
+      <h3>Riwayat Perhitungan FNV-1a 64-bit (Identik C++20 &amp; Python 3.13)</h3>
+      <div class="log-box" id="hashLog" style="height:125px;"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: Hasil Nyata Praktikum Lab 1-3 -->
+  <section class="slide" data-title="7. Hasil Nyata Praktikum Lab 1–3">
+    <h2>Hasil Nyata Praktikum Lab 1–3</h2>
+    <div class="grid-3">
+      <div class="card ok">
+        <h3>Lab 1 · Subclass &amp; Dataset</h3>
+        <p><strong>Oscilloscope</strong> (Rp 60.000/hari · <code>bandwidthMHz</code>, <code>channels</code>) &amp; <strong>RoboticArm</strong> (Rp 75.000/hari · <code>dof</code>, <code>payloadGrams</code>).</p>
+        <p style="margin-top:6px;">+4 record baru di <code>sample-data/equipment.csv</code> (<code>OS-002</code>, <code>OS-003</code>, <code>RB-001</code>, <code>RB-002</code>).</p>
+      </div>
+      <div class="card warn">
+        <h3>Lab 2 · Defect A &amp; B + Memori</h3>
+        <p><strong>Defect A:</strong> BrokenHash → 2 duplikat <code>OS-001</code>; diperbaiki FNV-1a → 3 unik.</p>
+        <p style="margin-top:6px;"><strong>Defect B:</strong> MinGW GCC 13.1 tidak menyertakan <code>libasan</code>. Diverifikasi via <code>-Wdelete-non-virtual-dtor</code> + live-object counter: <strong>1 leak → 0 leak</strong>.</p>
+      </div>
+      <div class="card accent">
+        <h3>Lab 3 · Komposisi <code>git diff --stat</code></h3>
+        <p>Varian bundel ke-3 (<code>MechatronicsKit</code> = Rp 166.500/hari):</p>
+        <pre style="margin-top:6px;padding:8px;">test_domain.cpp | 16 +++
+test_domain.py  | 16 +++
+2 files changed, 32 insertions(+)</pre>
+        <p style="margin-top:4px;"><strong>0 kelas baru · 0 file domain diubah!</strong></p>
+      </div>
+    </div>
+    <div class="card ok">
+      <h3>Verifikasi Test Otomatis (100% PASS, 0 Warning)</h3>
+      <div class="grid-2" style="margin-top:6px;">
+        <div><strong>C++20 (<code>g++ -std=c++20 -Wall -Wextra</code>):</strong> <code>test_asset_tag</code> (4/4 PASS) + <code>test_domain</code> (7/7 PASS) = <strong>11/11 PASS</strong>.</div>
+        <div><strong>Python 3.13 (<code>pytest 9.1.1</code>):</strong> <code>test_asset_tag.py</code> (4/4 PASS) + <code>test_domain.py</code> (8/8 PASS) = <strong>12/12 PASS</strong> dalam 0.24s.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: Laporan Analisis A1-A4 & Rubrik -->
+  <section class="slide" data-title="8. Ringkasan Analisis A1–A4 & Rubrik">
+    <h2>Ringkasan Laporan Analisis (A1–A4) &amp; Rubrik Penilaian</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Intisari Analisis A1–A3</h3>
+        <ul style="padding-left:18px;">
+          <li><strong>A1 (Dispatch):</strong> Total denda <code>Laptop + Oscilloscope + RoboticArm</code> = <strong>Rp 185.000</strong>; satu instruksi mesin loop, 3 alamat <code>vptr</code> berbeda.</li>
+          <li><strong>A2 (Hash Match):</strong> <code>OS-001 = 0x1fccb9a602633e1d</code>, <code>RB-001 = 0x45530a4dd6c3e15b</code>, <code>LP-001 = 0x8e2588f145a7180f</code> — identik C++20 &amp; Python.</li>
+          <li><strong>A3 (Keterbatasan &amp; Redesign):</strong> (1) Denda progresif non-linear + plafon membutuhkan <em>Strategy Pattern</em> (<code>FinePolicy</code>); (2) Peminjaman/kerusakan parsial di dalam <code>EquipmentBundle</code> membutuhkan sinkronisasi state komponen.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rubrik Penilaian Modul 1 (Verbatim RPS)</h3>
+        <table>
+          <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+          <tbody>
+            <tr><td>Perancangan class &amp; enkapsulasi</td><td><strong>25%</strong></td></tr>
+            <tr><td>Inheritance &amp; polymorphism</td><td><strong>25%</strong></td></tr>
+            <tr><td>Kebenaran &amp; keberjalanan program</td><td><strong>25%</strong></td></tr>
+            <tr><td>Gaya &amp; kerapian kode</td><td><strong>15%</strong></td></tr>
+            <tr><td>Laporan/demo &amp; ketepatan waktu</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: Checklist Persiapan Viva A4 -->
+  <section class="slide" data-title="9. Checklist Persiapan Viva (A4)">
+    <h2>Checklist Persiapan Pertahanan Lisan (Viva — A4)</h2>
+    <p>Centang setiap poin setelah Anda siap menjawabnya secara langsung di depan instruktur:</p>
+    <div class="card">
+      <label class="check-item"><input type="checkbox" /> <span><strong>Bedah <code>git diff</code> Subclass Orisinal:</strong> Jelaskan validasi konstruktor <code>Oscilloscope</code> &amp; <code>RoboticArm</code>, kata kunci <code>override</code>, dan mengapa penambahan <code>MechatronicsKit</code> hanya +32 baris test tanpa kelas baru.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Slot 0 Vtable (<code>virtual ~Equipment()</code>):</strong> Jelaskan mengapa tanpa <code>virtual</code> pada destruktor dasar, <code>delete basePtr</code> melompati destruktor turunan dan membocorkan sumber daya (terbukti oleh <code>TrackedBuffer</code> leak = 1 → 0).</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Kepemilikan &amp; Titik Pelepasan Memori:</strong> Tunjuk baris <code>}</code> penutup scope <code>std::vector&lt;std::unique_ptr&lt;Equipment&gt;&gt;</code> di <code>test_domain.cpp</code> sebagai titik pelepasan deterministik C++, vs <code>ob_refcnt</code> &amp; GC di Python.</span></label>
+      <label class="check-item"><input type="checkbox" /> <span><strong>Kontrak Hash &amp; Immutability:</strong> Jelaskan mengapa mengubah <code>code_</code> setelah masuk <code>set</code> menyebabkan <em>stranded key</em> (<code>len(s)==1</code> tetapi <code>tag in s == False</code>).</span></label>
+    </div>
+    <div class="quote">
+      Siap menuju Modul 2: Struktur Data dari Nol, STL/Collections, Template &amp; Benchmark O(1) vs O(n²).
+    </div>
+  </section>
+</main>
+
+<!-- Grid Overview Modal -->
+<div id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2>Ringkasan Semua Slide (Modul 1)</h2>
+    <button class="btn primary" onclick="toggleOverview()">✕ Tutup (Esc / G)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<footer class="bottombar">
+  <span>Navigasi: <strong>← / →</strong> atau <strong>Space</strong> · <strong>G</strong> Grid · <strong>F</strong> Fullscreen</span>
+  <span>PinjamLab Modul 1 · Offline-Ready HTML Presentation</span>
+</footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide'));
+  let cur = 0;
+
+  function showSlide(idx) {
+    cur = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    buildOverview();
+  }
+  function nextSlide() { showSlide(cur + 1); }
+  function prevSlide() { showSlide(cur - 1); }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    document.getElementById('themeBtn').textContent = next === 'dark' ? '☀ Light' : '🌙 Dark';
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  function buildOverview() {
+    const g = document.getElementById('ovGrid');
+    g.innerHTML = slides.map((s, i) => `
+      <div class="ov-card ${i === cur ? 'active' : ''}" onclick="showSlide(${i});toggleOverview();">
+        <span class="pill">Slide ${i + 1}</span>
+        <h3 style="margin-top:8px;">${s.dataset.title}</h3>
+      </div>`).join('');
+  }
+  function toggleOverview() {
+    document.getElementById('overview').classList.toggle('open');
+  }
+  document.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key === 'Escape') document.getElementById('overview').classList.remove('open');
+    else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+  });
+
+  // Slide 2: Q1-Q5 interactive tabs
+  const qData = [
+    { t: 'Q1 · Enkapsulasi & Perlindungan Invariant', b: '<p><strong>Invariant kelas</strong> adalah syarat yang selalu benar antara konstruktor dan destruktor (contoh: <code>0 ≤ activeLoans_ ≤ maxLoans()</code>).</p><p style="margin-top:8px;"><strong>C++20:</strong> <code>private:</code> ditegakkan compiler (compile error jika diakses langsung). <strong>Python 3.12:</strong> konvensi <code>_name</code>, name mangling <code>__name</code>, dan <code>@property</code> read-only (Uniform Access Principle tanpa memecah caller).</p>' },
+    { t: 'Q2 · Polimorfisme, Vtable/Vptr & Object Slicing', b: '<p><strong>Statis (compile-time):</strong> template/overloading tanpa overhead indirect jump. <strong>Dinamis (runtime):</strong> <code>vptr</code> (+0x00) menunjuk ke <code>vtable</code> di <code>.rodata</code> lalu <code>call [rax + offset]</code>.</p><p style="margin-top:8px;"><strong>Object Slicing:</strong> Melewatkan turunan by value memotong field turunan dan menimpa <code>vptr</code>. Solusi: selalu lewatkan <code>const Equipment&amp;</code> atau <code>std::unique_ptr&lt;Equipment&gt;</code>.</p>' },
+    { t: 'Q3 · 4 Aksioma Kesetaraan & Kontrak Hash', b: '<p>Relasi <code>==</code> wajib <strong>Refleksif, Simetris, Transitif, Konsisten</strong>, serta memenuhi kontrak hash: <code>a == b ⇒ h(a) == h(b)</code>.</p><p style="margin-top:8px;">Jika key diubah setelah masuk <code>set</code>, hash berubah sementara objek tetap di bucket lama → <em>stranded key</em> (<code>len(s)==1</code> tapi <code>tag in s == False</code>). Solusi: jadikan <code>AssetTag</code> immutable.</p>' },
+    { t: 'Q4 · RAII Deterministik vs Garbage Collection', b: '<p><strong>C++20 RAII:</strong> Sumber daya dilepas deterministik tepat di <code>}</code> via destruktor (Rule of Zero/Three/Five).</p><p style="margin-top:8px;"><strong>Python 3.12:</strong> <code>__del__</code> bukan RAII karena bergantung pada refcount &amp; cycle collector. Padanan deterministik Python adalah <code>with</code> (Context Manager: <code>__enter__</code> / <code>__exit__</code>).</p>' },
+    { t: 'Q5 · Insiden Tony Hoare (1965 "Billion-Dollar Mistake")', b: '<p>Null reference di ALGOL W (1965) memicu ribuan crash &amp; CVE. Di C++, dereference null/dangling memicu <strong>UB &amp; Use-After-Free (UAF)</strong> yang dapat dieksploitasi menjadi Arbitrary Code Execution via fake vtable.</p><p style="margin-top:8px;">Di Python, <code>None</code> memicu <code>AttributeError</code> yang fail-fast &amp; aman. C++ modern memitigasinya lewat <code>std::unique_ptr</code>, <code>std::shared_ptr</code>, dan <code>T&amp;</code>.</p>' }
+  ];
+  function showQ(i) {
+    document.querySelectorAll('#qTabs .tab').forEach((b, idx) => b.classList.toggle('active', idx === i));
+    document.getElementById('qContent').innerHTML = `<h3>${qData[i].t}</h3>${qData[i].b}`;
+  }
+  showQ(0);
+
+  // Slide 3: Code Switcher
+  let curLang = 'cpp', curSnip = 'osc';
+  const snippets = {
+    osc: {
+      cpp: `class Oscilloscope : public Equipment {\nprivate:\n    int bandwidthMHz_;\n    int channels_;\npublic:\n    Oscilloscope(AssetTag tag, std::string model, int bw = 100, int ch = 4)\n        : Equipment(std::move(tag), std::move(model)), bandwidthMHz_(bw), channels_(ch) {\n        if (bandwidthMHz_ <= 0) throw std::invalid_argument("Bandwidth > 0");\n        if (channels_ <= 0) throw std::invalid_argument("Channels > 0");\n    }\n    [[nodiscard]] int dailyFine() const override { return 60000; }\n    [[nodiscard]] std::string categoryName() const override { return "Oscilloscope"; }\n};`,
+      py: `class Oscilloscope(Equipment):\n    def __init__(self, tag: AssetTag, model: str, bandwidth_mhz: int = 100, channels: int = 4) -> None:\n        super().__init__(tag, model)\n        if bandwidth_mhz <= 0: raise ValueError("Bandwidth must be positive.")\n        if channels <= 0: raise ValueError("Channels must be positive.")\n        self._bandwidth_mhz = bandwidth_mhz\n        self._channels = channels\n\n    def daily_fine(self) -> int: return 60000\n    def category_name(self) -> str: return "Oscilloscope"`,
+      note: 'Invariant bandwidthMHz > 0 dan channels > 0 ditegakkan sejak konstruktor di kedua bahasa; tarif denda Rp 60.000/hari.'
+    },
+    arm: {
+      cpp: `class RoboticArm : public Equipment {\nprivate:\n    int dof_;\n    int payloadGrams_;\npublic:\n    RoboticArm(AssetTag tag, std::string model, int dof = 6, int payload = 500)\n        : Equipment(std::move(tag), std::move(model)), dof_(dof), payloadGrams_(payload) {\n        if (dof_ <= 0) throw std::invalid_argument("DOF > 0");\n        if (payloadGrams_ <= 0) throw std::invalid_argument("Payload > 0");\n    }\n    [[nodiscard]] int dailyFine() const override { return 75000; }\n    [[nodiscard]] std::string categoryName() const override { return "RoboticArm"; }\n};`,
+      py: `class RoboticArm(Equipment):\n    def __init__(self, tag: AssetTag, model: str, dof: int = 6, payload_grams: int = 500) -> None:\n        super().__init__(tag, model)\n        if dof <= 0: raise ValueError("DOF must be positive.")\n        if payload_grams <= 0: raise ValueError("Payload must be positive.")\n        self._dof = dof\n        self._payload_grams = payload_grams\n\n    def daily_fine(self) -> int: return 75000\n    def category_name(self) -> str: return "RoboticArm"`,
+      note: 'RoboticArm memvalidasi dof > 0 & payloadGrams > 0 dengan tarif denda Rp 75.000/hari dan override diverifikasi compiler (C++) / ABC (Python).'
+    },
+    hash: {
+      cpp: `[[nodiscard]] std::size_t customHash() const noexcept {\n    std::size_t hash_val = 14695981039346656037ULL; // FNV-1a 64-bit offset\n    for (unsigned char c : code_) {\n        hash_val ^= static_cast<std::size_t>(c);\n        hash_val *= 1099511628211ULL;               // FNV-1a 64-bit prime\n    }\n    return hash_val;\n}`,
+      py: `def custom_hash(self) -> int:\n    h = 14695981039346656037  # FNV-1a 64-bit offset\n    for b in self._code.encode("utf-8"):\n        h ^= b\n        h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF\n    return h`,
+      note: 'Algoritma 64-bit FNV-1a identik bit-per-bit di C++20 dan Python 3.12 (mask 0xFFFFFFFFFFFFFFFF menyamakan overflow uint64_t).'
+    },
+    bundle: {
+      cpp: `EquipmentBundle mechatronicsKit(AssetTag("BN-003"), "Mechatronics Prototyping Kit");\nmechatronicsKit.addItem(laptop); // Rp 50.000\nmechatronicsKit.addItem(osc);    // Rp 60.000\nmechatronicsKit.addItem(arm);    // Rp 75.000\n// dailyFine() = (50.000 + 60.000 + 75.000) * 0.9 = Rp 166.500`,
+      py: `mechatronics_kit = EquipmentBundle(\n    AssetTag("BN-003"), "Mechatronics Prototyping Kit", [laptop, osc, arm]\n)\n# daily_fine() = int((50000 + 60000 + 75000) * 0.9) == 166500`,
+      note: 'Composite Pattern: menambah varian bundel ke-3 membutuhkan 0 kelas baru dan 0 perubahan pada file domain.'
+    }
+  };
+  function renderCode() {
+    document.getElementById('codeView').textContent = snippets[curSnip][curLang];
+    document.getElementById('codeNote').innerHTML = `<strong>Catatan Arsitektur:</strong> ${snippets[curSnip].note}`;
+    document.getElementById('langCpp').classList.toggle('active', curLang === 'cpp');
+    document.getElementById('langPy').classList.toggle('active', curLang === 'py');
+  }
+  function setLang(l) { curLang = l; renderCode(); }
+  function setSnip(s) {
+    curSnip = s;
+    const keys = ['osc','arm','hash','bundle'];
+    document.querySelectorAll('#snipTabs .tab').forEach((b, i) => b.classList.toggle('active', keys[i] === s));
+    renderCode();
+  }
+  renderCode();
+
+  // Slide 4: Equipment State Machine Simulator
+  let fsmState = 'AVAILABLE';
+  function updateFsmUI() {
+    ['AVAILABLE','LOANED','MAINTENANCE'].forEach(st => {
+      document.getElementById('st-' + st).classList.toggle('current', fsmState === st);
+    });
+  }
+  function appendFsmLog(msg, ok) {
+    const box = document.getElementById('fsmLog');
+    box.innerHTML = `<div class="${ok ? 'log-ok' : 'log-err'}">${msg}</div>` + box.innerHTML;
+  }
+  function fsmAction(act) {
+    if (act === 'markLoaned') {
+      if (fsmState === 'AVAILABLE') { fsmState = 'LOANED'; appendFsmLog('✓ markLoaned(): AVAILABLE → LOANED', true); }
+      else appendFsmLog(`✗ RuntimeError: Cannot loan OS-002: state is ${fsmState}`, false);
+    } else if (act === 'markReturned') {
+      if (fsmState === 'LOANED') { fsmState = 'AVAILABLE'; appendFsmLog('✓ markReturned(): LOANED → AVAILABLE', true); }
+      else appendFsmLog(`✗ RuntimeError: Cannot return OS-002: state is ${fsmState}`, false);
+    } else if (act === 'sendToRepair') {
+      if (fsmState === 'AVAILABLE') { fsmState = 'MAINTENANCE'; appendFsmLog('✓ sendToRepair(): AVAILABLE → MAINTENANCE', true); }
+      else appendFsmLog(`✗ RuntimeError: Cannot send OS-002 to repair: state is ${fsmState}`, false);
+    } else if (act === 'repaired') {
+      if (fsmState === 'MAINTENANCE') { fsmState = 'AVAILABLE'; appendFsmLog('✓ repaired(): MAINTENANCE → AVAILABLE', true); }
+      else appendFsmLog(`✗ RuntimeError: Cannot complete repair for OS-002: state is ${fsmState}`, false);
+    }
+    updateFsmUI();
+  }
+  function fsmReset() {
+    fsmState = 'AVAILABLE';
+    document.getElementById('fsmLog').innerHTML = '<div class="log-ok">↺ State direset ke AVAILABLE</div>';
+    updateFsmUI();
+  }
+  fsmReset();
+
+  // Slide 5: Dynamic Dispatch Tracer (Real GCC 13.1.0 Data)
+  const a1Rows = [
+    { i:0, cls:'Laptop', tag:'LP-001', heap:'0x1e8581c7ef0', vptr:'0x7ff75bc70d90', s0:'0x7ff75bc64b00', s2:'0x7ff75bc65270', fine:50000, tot:50000 },
+    { i:1, cls:'Oscilloscope', tag:'OS-002', heap:'0x1e8581c2270', vptr:'0x7ff75bc70d60', s0:'0x7ff75bc64930', s2:'0x7ff75bc65220', fine:60000, tot:110000 },
+    { i:2, cls:'RoboticArm', tag:'RB-001', heap:'0x1e8581c22d0', vptr:'0x7ff75bc70d30', s0:'0x7ff75bc64730', s2:'0x7ff75bc651d0', fine:75000, tot:185000 }
+  ];
+  function selectDispatch(idx) {
+    const r = a1Rows[idx];
+    document.getElementById('vtableFlow').innerHTML = `
+      <div class="card accent">
+        <span class="pill">Langkah 1 · Dereference</span>
+        <h3 style="margin-top:6px;">Heap Object (${r.cls})</h3>
+        <p><code>heap = ${r.heap}</code></p>
+        <p><code>+0x00 vptr = ${r.vptr}</code></p>
+        <p><code>+0x08 tag_ = "${r.tag}"</code></p>
+      </div>
+      <div class="card accent">
+        <span class="pill">Langkah 2 · Lookup Vtable</span>
+        <h3 style="margin-top:6px;">vtable[${r.cls}] (.rodata)</h3>
+        <p><code>slot 0 (~${r.cls}): ${r.s0}</code></p>
+        <p style="color:var(--ok);"><strong>slot 2 (dailyFine): ${r.s2}</strong></p>
+      </div>
+      <div class="card ok">
+        <span class="pill">Langkah 3 · Indirect Call</span>
+        <h3 style="margin-top:6px;">${r.cls}::dailyFine()</h3>
+        <p><code>call [rax + 16]</code> → <strong>Rp ${r.fine.toLocaleString('id-ID')}</strong></p>
+        <p style="margin-top:4px;">Akumulasi s/d i=${r.i}: <strong>Rp ${r.tot.toLocaleString('id-ID')}</strong></p>
+      </div>`;
+    document.getElementById('a1Body').innerHTML = a1Rows.map((x, j) => `
+      <tr class="${j === idx ? 'highlight' : ''}" style="cursor:pointer;" onclick="selectDispatch(${j})">
+        <td>${x.i}</td><td>${x.cls}</td><td><code>${x.heap}</code></td><td><code>${x.vptr}</code></td>
+        <td><code>${x.s0}</code></td><td><code>${x.s2}</code></td><td>Rp ${x.fine.toLocaleString('id-ID')}</td><td>Rp ${x.tot.toLocaleString('id-ID')}</td>
+      </tr>`).join('');
+  }
+  selectDispatch(0);
+
+  // Slide 6: Live 64-bit FNV-1a Hash & Bucket Simulator
+  let buckets = Array.from({length: 8}, () => []);
+  let totalInserts = 0;
+
+  function fnv1a64(str) {
+    let h = 14695981039346656037n;
+    const prime = 1099511628211n;
+    const mask = 0xFFFFFFFFFFFFFFFFn;
+    const bytes = new TextEncoder().encode(str);
+    for (const b of bytes) {
+      h ^= BigInt(b);
+      h = (h * prime) & mask;
+    }
+    return h;
+  }
+  function renderBuckets(hitIdx = -1) {
+    const uniq = buckets.reduce((a, b) => a + b.length, 0);
+    document.getElementById('setStats').textContent = `Unik: ${uniq} · Total Insert: ${totalInserts}`;
+    document.getElementById('bucketGrid').innerHTML = buckets.map((items, i) => `
+      <div class="bucket ${i === hitIdx ? 'hit' : ''}">
+        <div class="bucket-id">Bucket ${i} (mod 8)</div>
+        ${items.length ? items.map(t => `<span class="tag-chip">${t}</span>`).join('') : '<span style="color:var(--muted);font-size:11px;">(kosong)</span>'}
+      </div>`).join('');
+  }
+  function insertTag(raw) {
+    const norm = raw.trim().toUpperCase();
+    const log = document.getElementById('hashLog');
+    if (!norm) { log.innerHTML = `<div class="log-err">✗ ValueError: AssetTag cannot be empty</div>` + log.innerHTML; return; }
+    totalInserts++;
+    const h = fnv1a64(norm);
+    const hex = '0x' + h.toString(16).padStart(16, '0');
+    const b8 = Number(h % 8n);
+    const b11 = Number(h % 11n);
+    const dup = buckets[b8].includes(norm);
+    if (!dup) buckets[b8].push(norm);
+    log.innerHTML = `<div class="${dup ? 'log-err' : 'log-ok'}">raw="${raw}" → "${norm}" | fnv1a=${hex} | mod8=${b8} (mod11=${b11}) | ${dup ? 'DUPLIKAT (operator== true → ditolak)' : 'BARU → disimpan'}</div>` + log.innerHTML;
+    renderBuckets(b8);
+  }
+  function insertTagFromInput() { insertTag(document.getElementById('tagInput').value); }
+  function clearBuckets() {
+    buckets = Array.from({length: 8}, () => []);
+    totalInserts = 0;
+    document.getElementById('hashLog').innerHTML = '';
+    renderBuckets();
+  }
+  function runPreset5() {
+    clearBuckets();
+    ['OS-001', 'RB-001', '  os-001 ', 'LP-001', 'rb-001'].forEach(insertTag);
+  }
+  runPreset5();
+  showSlide(0);
+</script>
+</body>
+</html>
