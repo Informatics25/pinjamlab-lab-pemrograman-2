@@ -1,0 +1,12 @@
+Buat file `PROMPT.md` (atau `ANTIGRAVITY-PROMPTS.md`) di root workspace sebagai playbook eksekusi berurutan dari Fase 0 hingga Fase 6 untuk seluruh praktikum PinjamLab berdasarkan `materials/module1_ID.pdf` sampai `materials/Module5_ID.pdf` dan `AGENTS.md`.
+
+Susun `PROMPT.md` dengan blok prompt siap copy-paste untuk:
+- Fase 0: Audit struktur workspace & tabel inventaris starter code `code/Module1..5/` (read-only).
+- Fase 1 (Modul 1): 2 subclass `Equipment` orisinal, hash FNV-1a dari nol, `EquipmentBundle`, perbaikan defect `m1-buggy` (ASan), `./run_tests.sh`, dan sinkronisasi `modul-1-oop-lanjut/`.
+- Fase 2 (Modul 2): `my-catalog.csv` (>=50 baris), template `Stack/Queue/LinkedList/HashMap/CategoryTree`, `CatalogService.search()`, perbaikan O(n^2) & iterator invalidation, titik STOP untuk commit `PREDICTION.md`, benchmark 4 arah (`-O2`, n=10^2, 10^4, 10^6), crossover point, dan sinkronisasi `modul-2-struktur-data/`.
+- Fase 3 (Modul 3): 2 subclass `LoanError` orisinal, `Result<T>`, RAII `TxnGuard` & `@contextmanager`, perbaikan error ditelan (`bad-requests.csv`) & leak error path (ASan), titik STOP commit `PREDICTION.md` (`EquipmentUnavailable`), refactor 4 layer + gerbang `grep` kemurnian `domain/`, dan sinkronisasi `modul-3-eksepsi-modular/`.
+- Fase 4 (Modul 4): Fitur GUI `tkinter` orisinal + gerbang `grep` isolasi `app/`, `my-loans.csv` (>=15 baris), parser/writer CSV C++20 byte-identical `diff` dengan `csv` Python, reproduksi & perbaikan freeze 5.000 baris (worker thread + `queue.Queue` + log tick `after(100)`), titik STOP commit `PREDICTION.md` (round-trip CSV vs JSON), dan sinkronisasi `modul-4-gui-file-io/`.
+- Fase 5 (Modul 5 Capstone): Audit SQLi di `LoanDao`, titik STOP commit `PREDICTION.md`, eksploitasi `exploit-inputs.txt` lalu perbaikan bound parameter + regression test, `schema.sql` (`PRAGMA foreign_keys = ON`) + RAII `Db`/`Stmt`, unit test AAA (`:memory:`), `tools/minirunner.py` match `pytest`, `./run_tests.sh`, dan sinkronisasi `modul-5-basis-data-testing-git/`.
+- Fase 6 (Finalisasi): Sinkronisasi hasil nyata ke `docs/index.html`, verifikasi seluruh tautan Markdown, audit keamanan `git status`, dan panduan push ke GitHub Organization + GitHub Pages.
+
+Pastikan setiap fase memiliki syarat gerbang (Gate) yang jelas sebelum lanjut ke fase berikutnya.
