@@ -1,62 +1,151 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PinjamLab — Portal Praktikum Laboratorium Pemrograman II</title>
   <style>
-    :root { --bg:#0b1120; --card:#111827; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399; }
+    :root { --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#a78bfa; --ok:#34d399; --warn:#fbbf24; }
+    [data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-2:#7c3aed; --ok:#059669; --warn:#d97706; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); padding:40px 20px; line-height:1.6; }
-    .wrap { max-width:980px; margin:0 auto; }
-    h1 { font-size:32px; margin-bottom:8px; }
-    p.sub { color:var(--muted); margin-bottom:28px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px; }
-    .badge { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; width:fit-content; }
-    .badge.done { background:rgba(52,211,153,0.16); color:var(--ok); }
-    .badge.pending { background:rgba(148,163,184,0.16); color:var(--muted); }
-    a.btn { display:inline-block; margin-top:auto; padding:8px 14px; border-radius:8px; background:var(--accent); color:#082f49; font-weight:700; text-decoration:none; font-size:13px; width:fit-content; }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); padding:32px 20px 56px; line-height:1.58; }
+    .wrap { max-width:1120px; margin:0 auto; display:flex; flex-direction:column; gap:24px; }
+    header { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; border-bottom:1px solid var(--border); padding-bottom:20px; }
+    h1 { font-size:clamp(26px,3.2vw,36px); letter-spacing:-0.02em; }
+    .sub { color:var(--muted); margin-top:6px; font-size:14.5px; }
+    button.toggle { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:8px 14px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; }
+    button.toggle:hover { border-color:var(--accent); color:var(--accent); }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+    .kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; border-left:4px solid var(--accent); }
+    .kpi .num { font-size:24px; font-weight:800; color:var(--ok); }
+    .kpi .lbl { font-size:12.5px; color:var(--muted); margin-top:2px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:16px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; width:fit-content; background:rgba(52,211,153,0.16); color:var(--ok); }
+    .card h2 { font-size:19px; color:var(--accent); }
+    .card ul { padding-left:18px; font-size:13.5px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+    .card strong { color:var(--text); }
+    code { font-family:'Cascadia Code',Consolas,monospace; font-size:12px; background:var(--surface-2); padding:1px 5px; border-radius:4px; color:var(--text); }
+    a.btn { display:inline-block; margin-top:auto; padding:9px 14px; border-radius:8px; background:var(--accent); color:#082f49; font-weight:700; text-decoration:none; font-size:13px; width:fit-content; }
     a.btn:hover { filter:brightness(1.08); }
+    .mindset-box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .tab { background:var(--surface-2); color:var(--muted); border:1px solid var(--border); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:600; }
+    .tab.active { background:var(--accent); color:#082f49; border-color:var(--accent); }
+    .quote { padding:14px 16px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); font-size:15px; font-weight:600; color:var(--text); }
+    footer { text-align:center; font-size:12.5px; color:var(--muted); border-top:1px solid var(--border); padding-top:18px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>PinjamLab — Laboratorium Pemrograman II</h1>
-    <p class="sub">S1 Informatika, Fakultas Teknik, Universitas Muhammadiyah Surabaya · Implementasi Berpasangan C++20 &amp; Python 3.13</p>
+    <header>
+      <div>
+        <h1>PinjamLab — Praktikum Laboratorium Pemrograman II</h1>
+        <p class="sub">Mata Kuliah <code>25MP7716G014</code> · S1 Informatika, Fakultas Teknik, Universitas Muhammadiyah Surabaya · Implementasi Berpasangan <strong>C++20</strong> &amp; <strong>Python 3.13</strong></p>
+      </div>
+      <button class="toggle" id="themeBtn" onclick="toggleTheme()">☀ Light Mode</button>
+    </header>
 
-    <div class="grid">
-      <div class="card">
-        <span class="badge done">Modul 1 · Selesai (100% PASS)</span>
-        <h2>OOP Lanjut</h2>
-        <p style="color:var(--muted);font-size:14px;">Enkapsulasi, <code>vtable/vptr</code>, FNV-1a <code>AssetTag</code>, RAII vs GC, <code>Oscilloscope</code>, <code>RoboticArm</code>, &amp; <code>EquipmentBundle</code>.</p>
+    <section class="kpi-grid">
+      <div class="kpi"><div class="num">5 / 5 Modul</div><div class="lbl">Seluruh Modul 1–5 &amp; Presentasi Selesai</div></div>
+      <div class="kpi"><div class="num">89 / 89 PASS</div><div class="lbl">Total Unit Test Python 3.13 (<code>pytest</code> M1–M5)</div></div>
+      <div class="kpi"><div class="num">56 / 56 PASS</div><div class="lbl">Test C++20 M1–M4 + Kompilasi M5 0-Warning</div></div>
+      <div class="kpi"><div class="num">0 Pelanggaran</div><div class="lbl">Gerbang <code>domain/</code> M3 &amp; M5, <code>tkinter</code> M4, Anti-Secrets</div></div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <span class="badge">Modul 1 · 100% PASS</span>
+        <h2>1. OOP Lanjut</h2>
+        <ul>
+          <li><strong>2 Subclass Orisinal:</strong> <code>Oscilloscope</code> (Rp 60k/hari) &amp; <code>RoboticArm</code> (Rp 75k/hari) + bundel ke-3 <code>MechatronicsKit</code> (+32 baris test, 0 kelas baru).</li>
+          <li><strong>Kontrak Hash FNV-1a:</strong> Identik bit-per-bit C++20 &amp; Python (5 elemen → 3 unik).</li>
+          <li><strong>Verifikasi:</strong> C++20 <strong>11/11 PASS</strong> · Python <strong>12/12 PASS</strong>.</li>
+        </ul>
         <a class="btn" href="./presentasi-modul-1.html">Buka Presentasi Modul 1 →</a>
-      </div>
-      <div class="card">
-        <span class="badge done">Modul 2 · Selesai (100% PASS)</span>
-        <h2>Struktur Data &amp; Template</h2>
-        <p style="color:var(--muted);font-size:14px;">Stack, Queue, LinkedList (Rule of Five), HashMap, CategoryTree (DFS/BFS), &amp; benchmark 4 arah <code>-O2</code>.</p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Modul 2 · 100% PASS</span>
+        <h2>2. Struktur Data &amp; Template</h2>
+        <ul>
+          <li><strong>Benchmark 4 Arah (<code>-O2</code>, n=10⁶):</strong> C++ <code>HashMap</code> <strong>160.6 ns</strong> &lt; <code>unordered_map</code> 339.3 ns &lt; Py <code>dict</code> 669.8 ns &lt;&lt; <code>vector</code> 2.85 ms &lt;&lt; Py <code>list</code> <strong>40.13 ms</strong> (<strong>249.890×</strong>).</li>
+          <li><strong>Crossover Point:</strong> C++ <code>n ≈ 16–32</code> · Python <code>n ≈ 2–4</code>.</li>
+          <li><strong>Verifikasi:</strong> C++20 <strong>14/14 PASS</strong> · Python <strong>19/19 PASS</strong>.</li>
+        </ul>
         <a class="btn" href="./presentasi-modul-2.html">Buka Presentasi Modul 2 →</a>
-      </div>
-      <div class="card">
-        <span class="badge done">Modul 3 · Selesai (100% PASS)</span>
-        <h2>Eksepsi &amp; Modularitas</h2>
-        <p style="color:var(--muted);font-size:14px;">Arsitektur 4 layer, kemurnian <code>domain/</code>, <code>Result&lt;T&gt;</code>, <code>TxnGuard</code>, <code>ReservationConflict</code> &amp; <code>FineCapReached</code>.</p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Modul 3 · 100% PASS</span>
+        <h2>3. Eksepsi &amp; Modularitas</h2>
+        <ul>
+          <li><strong>2 Subclass <code>LoanError</code>:</strong> <code>ReservationConflict</code> &amp; <code>FineCapReached</code>; refactor <code>tryBorrow()</code> (7 file, +77/-5).</li>
+          <li><strong>Arsitektur 4 Layer:</strong> Gerbang kemurnian <code>domain/</code> = <strong>0 violations</strong>; CLI <code>bad-requests.csv</code> exit code <code>1</code>.</li>
+          <li><strong>Verifikasi:</strong> C++20 <strong>22/22 PASS</strong> · Python <strong>24/24 PASS</strong>.</li>
+        </ul>
         <a class="btn" href="./presentasi-modul-3.html">Buka Presentasi Modul 3 →</a>
-      </div>
-      <div class="card">
-        <span class="badge done">Modul 4 · Selesai (100% PASS)</span>
-        <h2>GUI &amp; File I/O</h2>
-        <p style="color:var(--muted);font-size:14px;">Isolasi <code>tkinter</code> di <code>app/</code>, worker thread + <code>Queue</code>, &amp; CSV C++20 byte-identical.</p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Modul 4 · 100% PASS</span>
+        <h2>4. GUI, Event &amp; File I/O</h2>
+        <ul>
+          <li><strong>Responsiveness (300rb baris):</strong> Max gap turun <strong>2199.2 ms → 139.9 ms</strong> (<strong>15,7×</strong>) via worker thread + <code>Queue</code>.</li>
+          <li><strong>Parser CSV C++20:</strong> SHA-256 <strong>byte-identical</strong> dengan <code>csv</code> Python; <code>tkinter</code> leaks outside <code>app/</code> = <strong>0</strong>.</li>
+          <li><strong>Verifikasi:</strong> C++20 <strong>9/9 PASS</strong> · Python <strong>13/13 PASS</strong>.</li>
+        </ul>
         <a class="btn" href="./presentasi-modul-4.html">Buka Presentasi Modul 4 →</a>
-      </div>
-      <div class="card">
-        <span class="badge done">Modul 5 · Capstone Selesai</span>
-        <h2>Basis Data, Testing &amp; Git</h2>
-        <p style="color:var(--muted);font-size:14px;">SQLite <code>PRAGMA foreign_keys = ON</code>, anti-SQLi parameterized, RAII <code>Db</code>/<code>Stmt</code>, &amp; <code>minirunner.py</code>.</p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Modul 5 · Capstone</span>
+        <h2>5. Basis Data, Testing &amp; Git</h2>
+        <ul>
+          <li><strong>Query DAO Orisinal:</strong> <code>totalFinesForMember(memberId)</code> (<code>M-101 = Rp 980.000</code>), <code>PRAGMA foreign_keys = ON</code>, anti-SQLi (<code>30 → 0</code> baris).</li>
+          <li><strong>Test Runner:</strong> <code>minirunner.py</code> cocok <strong>3/3 PASS</strong> dengan <code>pytest</code> pada file non-fixture.</li>
+          <li><strong>Verifikasi:</strong> Python <code>pytest</code> <strong>21/21 PASS</strong> · C++20 0-warning compile · <code>domain/</code> <strong>0 violations</strong>.</li>
+        </ul>
         <a class="btn" href="./presentasi-modul-5.html">Buka Presentasi Modul 5 →</a>
+      </article>
+    </section>
+
+    <section class="mindset-box">
+      <h3>Lima Pertanyaan Mindset PinjamLab (Klik untuk Menelusuri)</h3>
+      <div class="tabs" id="mTabs">
+        <button class="tab active" onclick="showM(0)">Modul 1</button>
+        <button class="tab" onclick="showM(1)">Modul 2</button>
+        <button class="tab" onclick="showM(2)">Modul 3</button>
+        <button class="tab" onclick="showM(3)">Modul 4</button>
+        <button class="tab" onclick="showM(4)">Modul 5</button>
       </div>
-    </div>
+      <div class="quote" id="mQuote"></div>
+    </section>
+
+    <footer>
+      PinjamLab · Portal GitHub Pages (<code>main /docs</code>) · Semua presentasi bersifat <em>single-file offline-ready</em> dan bebas 404.
+    </footer>
   </div>
+
+  <script>
+    function toggleTheme() {
+      const h = document.documentElement;
+      const n = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      h.setAttribute('data-theme', n);
+      document.getElementById('themeBtn').textContent = n === 'dark' ? '☀ Light Mode' : '🌙 Dark Mode';
+    }
+    const mindsets = [
+      'Modul 1 (OOP Lanjut): “Siapa yang memiliki objek ini, dan kapan objek ini dilepaskan?”',
+      'Modul 2 (Struktur Data): “Sebelum menulis loop, tanyakan struktur mana yang membuat pencarian ini O(1).”',
+      'Modul 3 (Eksepsi & Modularitas): “Jika ini gagal, siapa yang seharusnya menanganinya, dan bisakah mereka melakukan sesuatu atasnya?”',
+      'Modul 4 (GUI & File I/O): “Apakah ini berjalan pada UI thread?”',
+      'Modul 5 (Capstone): “Bisakah orang asing meng-clone ini dan menjalankannya hanya berbekal README?”'
+    ];
+    function showM(i) {
+      document.querySelectorAll('#mTabs .tab').forEach((b, idx) => b.classList.toggle('active', idx === i));
+      document.getElementById('mQuote').textContent = mindsets[i];
+    }
+    showM(0);
+  </script>
 </body>
 </html>
