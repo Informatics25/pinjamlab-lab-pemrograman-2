@@ -25,6 +25,7 @@ from .workers import ImportWorker
 
 STATE_IDLE = "IDLE"
 STATE_WORKING = "WORKING"
+STATE_FILTERING = "FILTERING"
 STATE_ERROR = "ERROR"
 STATE_DONE = "DONE"
 
@@ -57,7 +58,9 @@ class LoanDeskView(ttk.Frame):
         ttk.Button(form, text="Borrow", command=self._on_borrow) \
             .grid(row=0, column=2, rowspan=3, padx=8, sticky="ns")
         ttk.Button(form, text="Import", command=self._on_import) \
-            .grid(row=3, column=0, columnspan=2, pady=(6, 0), sticky="w")
+            .grid(row=3, column=0, pady=(6, 0), sticky="w")
+        ttk.Button(form, text="Member Summary", command=self._on_member_summary) \
+            .grid(row=3, column=1, columnspan=2, pady=(6, 0), padx=(6, 0), sticky="w")
 
         filter_row = ttk.Frame(self, padding=(8, 0))
         filter_row.grid(row=1, column=0, sticky="ew")
@@ -112,6 +115,22 @@ class LoanDeskView(ttk.Frame):
 
     def _on_filter_changed(self) -> None:
         self._refresh_catalog_list()
+        self._set_state(STATE_FILTERING if self._filter.get().strip() else STATE_IDLE)
+
+    def _on_member_summary(self) -> None:
+        """Original Lab 2.1 handler: delegates member lookup to CatalogService."""
+        member_id = self._member.get().strip()
+        if not member_id:
+            self._show_error("Member ID is required for summary")
+            return
+        member = self._service.find_member(member_id)
+        if member is None:
+            self._show_error(f"Unknown member: {member_id}")
+            return
+        self._show_ok(
+            f"{member.member_id} - {member.name} ({member.role.name}): "
+            f"{member.active_loans}/{member.max_loans} active loans"
+        )
 
     def _refresh_catalog_list(self) -> None:
         query = self._filter.get()

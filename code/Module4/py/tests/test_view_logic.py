@@ -14,7 +14,7 @@ from pinjamlab.domain.equipment import Equipment
 from pinjamlab.domain.member import Member, Role
 from pinjamlab.io.csv_store import save_loans
 from pinjamlab.service.catalog_service import CatalogService
-from pinjamlab.app.view import STATE_DONE, STATE_ERROR, LoanDeskView
+from pinjamlab.app.view import STATE_DONE, STATE_ERROR, STATE_FILTERING, STATE_IDLE, LoanDeskView
 
 
 def sample_service() -> CatalogService:
@@ -94,3 +94,24 @@ def test_import_worker_populates_the_table_through_the_queue(view_container, tmp
     view._poll_import()
     assert len(view._table.get_children()) == 1
     assert "Imported 1 rows" in view._status.cget("text")
+
+
+def test_original_member_summary_handler_without_window(view_container):
+    svc = sample_service()
+    svc.borrow("LP-001", "M-101", 7)
+    view = LoanDeskView(view_container, svc)
+
+    view._member.set("M-101")
+    view._on_member_summary()
+    assert view.state == STATE_DONE
+    assert "M-101 - Ayu Lestari (STUDENT): 1/2 active loans" == view._status.cget("text")
+
+    view._member.set("M-999")
+    view._on_member_summary()
+    assert view.state == STATE_ERROR
+    assert view._status.cget("text") == "Unknown member: M-999"
+
+    view._filter.set("ThinkPad")
+    assert view.state == STATE_FILTERING
+    view._filter.set("")
+    assert view.state == STATE_IDLE
