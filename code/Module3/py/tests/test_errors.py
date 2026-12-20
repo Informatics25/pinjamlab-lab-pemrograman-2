@@ -1,11 +1,16 @@
 """One test per failure mode, plus the catch-order/precision guarantees."""
+from pathlib import Path
+
 import pytest
 
+from pinjamlab.app.runner import run_catalogue
 from pinjamlab.domain.loan_error import (
     EquipmentUnavailable,
+    FineCapReached,
     InvalidLoanDuration,
     LoanError,
     QuotaExceeded,
+    ReservationConflict,
     UnknownAssetTag,
     UnknownMember,
 )
@@ -89,3 +94,39 @@ def test_a_successful_borrow_raises_nothing_and_updates_both_entities():
     assert loan.member_id == "M-101"
     assert svc.find_equipment("LP-001").is_available() is False
     assert svc.find_member("M-101").active_loans == 1
+
+
+def test_original_reservation_conflict_carries_context():
+    svc = seeded()
+    svc.reserve_equipment("LP-001", "M-103", "2026-12-31")
+    with pytest.raises(ReservationConflict) as exc:
+        svc.borrow("LP-001", "M-101", 7)
+    assert exc.value.tag == "LP-001"
+    assert exc.value.reserved_by == "M-103"
+    assert exc.value.until_date == "2026-12-31"
+    assert str(exc.value) == "Reservation conflict on LP-001: reserved by M-103 until 2026-12-31"
+
+
+def test_original_fine_cap_reached_carries_context():
+    svc = seeded()
+    svc.add_unpaid_fine("M-103", 250000)
+    with pytest.raises(FineCapReached) as exc:
+        svc.borrow("LP-003", "M-103", 7)
+    assert exc.value.current_fine == 250000
+    assert exc.value.max_cap == 200000
+    assert str(exc.value) == "Fine cap reached: Rp 250000 >= max Rp 200000"
+
+
+def test_my_bad_requests_matches_my_expected_output():
+    root = Path(__file__).resolve().parents[2]
+    svc = seeded()
+    svc.reserve_equipment("LP-001", "M-103", "2026-12-31")
+    svc.add_unpaid_fine("M-103", 250000)
+    res = run_catalogue(svc, str(root / "sample-data" / "my-bad-requests.csv"))
+    expected_lines = (
+        (root / "sample-data" / "my-expected-output.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    assert res.exit_code == 1
+    assert res.rejected_lines == expected_lines

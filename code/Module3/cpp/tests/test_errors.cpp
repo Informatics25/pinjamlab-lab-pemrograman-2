@@ -2,8 +2,10 @@
 // and catch-precision guarantees the module's Figure "Hierarchy" promises.
 
 #include "mini_catch.hpp"
+#include "pinjamlab/app/runner.hpp"
 #include "pinjamlab/app/seed.hpp"
 #include "pinjamlab/service/loan_service.hpp"
+#include <fstream>
 
 using namespace pinjamlab;
 
@@ -109,6 +111,56 @@ TEST_CASE("A successful borrow raises nothing and updates both entities") {
     REQUIRE(loan.memberId() == "M-101");
     REQUIRE(svc.findEquipment("LP-001")->isAvailable() == false);
     REQUIRE(svc.findMember("M-101")->activeLoans() == 1);
+}
+
+TEST_CASE("Original Lab 2.1: ReservationConflict carries tag, reservedBy, and untilDate") {
+    LoanService svc = seeded();
+    svc.reserveEquipment("LP-001", "M-103", "2026-12-31");
+    try {
+        (void)svc.borrow("LP-001", "M-101", 7);
+        REQUIRE(false);
+    } catch (const ReservationConflict& e) {
+        REQUIRE(e.tag() == "LP-001");
+        REQUIRE(e.reservedBy() == "M-103");
+        REQUIRE(e.untilDate() == "2026-12-31");
+        REQUIRE(std::string(e.what()) ==
+                "Reservation conflict on LP-001: reserved by M-103 until 2026-12-31");
+    }
+}
+
+TEST_CASE("Original Lab 2.1: FineCapReached carries currentFine and maxCap") {
+    LoanService svc = seeded();
+    svc.addUnpaidFine("M-103", 250000);
+    try {
+        (void)svc.borrow("LP-003", "M-103", 7);
+        REQUIRE(false);
+    } catch (const FineCapReached& e) {
+        REQUIRE(e.currentFine() == 250000);
+        REQUIRE(e.maxCap() == 200000);
+        REQUIRE(std::string(e.what()) == "Fine cap reached: Rp 250000 >= max Rp 200000");
+    }
+}
+
+TEST_CASE("Lab 1.3 BYO Input: my-bad-requests.csv matches my-expected-output.txt") {
+    LoanService svc = seeded();
+    svc.reserveEquipment("LP-001", "M-103", "2026-12-31");
+    svc.addUnpaidFine("M-103", 250000);
+    const auto res = runCatalogue(svc, "sample-data/my-bad-requests.csv");
+    REQUIRE(res.total == 5);
+    REQUIRE(res.rejected == 5);
+    REQUIRE(res.exitCode() == 1);
+
+    std::ifstream expected("sample-data/my-expected-output.txt");
+    REQUIRE(expected.good());
+    std::string line;
+    std::size_t idx = 0;
+    while (std::getline(expected, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        REQUIRE(idx < res.rejectedLines.size());
+        REQUIRE(res.rejectedLines[idx] == line);
+        ++idx;
+    }
+    REQUIRE(idx == 5);
 }
 
 int main() { return test_runner::runAll(); }

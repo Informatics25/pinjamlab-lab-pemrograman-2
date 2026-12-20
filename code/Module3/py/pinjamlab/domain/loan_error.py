@@ -49,3 +49,26 @@ class QuotaExceeded(LoanError):
         super().__init__(f"Loan quota exceeded: {active} active, limit {limit}")
         self.active = active
         self.limit = limit
+
+
+class ReservationConflict(LoanError):
+    """Original Lab 2.1 subclass 1: carries tag, reserved_by, and until_date."""
+
+    def __init__(self, tag: str, reserved_by: str, until_date: str) -> None:
+        super().__init__(
+            f"Reservation conflict on {tag}: reserved by {reserved_by} until {until_date}"
+        )
+        self.tag = tag
+        self.reserved_by = reserved_by
+        self.until_date = until_date
+
+
+class FineCapReached(LoanError):
+    """Original Lab 2.1 subclass 2: carries current_fine and max_cap."""
+
+    def __init__(self, current_fine: int, max_cap: int) -> None:
+        super().__init__(
+            f"Fine cap reached: Rp {current_fine} >= max Rp {max_cap}"
+        )
+        self.current_fine = current_fine
+        self.max_cap = max_cap

@@ -74,6 +74,39 @@ public:
     [[nodiscard]] int limit() const noexcept { return limit_; }
 };
 
+// Original Lab 2.1 subclass 1: carries tag, reservedBy, and untilDate
+// so the handler can tell the requester who holds the reservation and when it expires.
+class ReservationConflict : public LoanError {
+    std::string tag_;
+    std::string reservedBy_;
+    std::string untilDate_;
+public:
+    ReservationConflict(std::string tag, std::string reservedBy, std::string untilDate)
+        : LoanError("Reservation conflict on " + tag + ": reserved by " + reservedBy +
+                    " until " + untilDate),
+          tag_(std::move(tag)),
+          reservedBy_(std::move(reservedBy)),
+          untilDate_(std::move(untilDate)) {}
+    [[nodiscard]] const std::string& tag() const noexcept { return tag_; }
+    [[nodiscard]] const std::string& reservedBy() const noexcept { return reservedBy_; }
+    [[nodiscard]] const std::string& untilDate() const noexcept { return untilDate_; }
+};
+
+// Original Lab 2.1 subclass 2: carries currentFine and maxCap
+// so the handler can display the exact unpaid balance to settle before borrowing.
+class FineCapReached : public LoanError {
+    int currentFine_;
+    int maxCap_;
+public:
+    FineCapReached(int currentFine, int maxCap)
+        : LoanError("Fine cap reached: Rp " + std::to_string(currentFine) +
+                    " >= max Rp " + std::to_string(maxCap)),
+          currentFine_(currentFine),
+          maxCap_(maxCap) {}
+    [[nodiscard]] int currentFine() const noexcept { return currentFine_; }
+    [[nodiscard]] int maxCap() const noexcept { return maxCap_; }
+};
+
 }  // namespace pinjamlab
 
 #endif  // PINJAMLAB_DOMAIN_LOAN_ERROR_HPP

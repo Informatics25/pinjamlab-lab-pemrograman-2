@@ -20,12 +20,24 @@ namespace pinjamlab {
 class LoanService {
 public:
     static constexpr int kMaxLoanDays = 90;
+    static constexpr int kMaxFineCap = 200000;
+
+    struct Reservation {
+        std::string reservedBy;
+        std::string untilDate;
+    };
 
     void addEquipment(Equipment eq) {
         catalog_.emplace(eq.tag(), std::move(eq));
     }
     void addMember(Member m) {
         roster_.emplace(m.id(), std::move(m));
+    }
+    void reserveEquipment(const std::string& tag, std::string memberId, std::string untilDate) {
+        reservations_[tag] = Reservation{std::move(memberId), std::move(untilDate)};
+    }
+    void addUnpaidFine(const std::string& memberId, int amount) {
+        unpaidFines_[memberId] += amount;
     }
 
     [[nodiscard]] Equipment* findEquipment(const std::string& tag) {
@@ -55,6 +67,14 @@ public:
         Member& mem = memIt->second;
 
         if (!eq.isAvailable()) throw EquipmentUnavailable(tag);
+        if (auto resIt = reservations_.find(tag);
+            resIt != reservations_.end() && resIt->second.reservedBy != memberId) {
+            throw ReservationConflict(tag, resIt->second.reservedBy, resIt->second.untilDate);
+        }
+        if (auto fineIt = unpaidFines_.find(memberId);
+            fineIt != unpaidFines_.end() && fineIt->second >= kMaxFineCap) {
+            throw FineCapReached(fineIt->second, kMaxFineCap);
+        }
         if (!mem.canBorrow()) throw QuotaExceeded(mem.activeLoans(), mem.maxLoans());
 
         TxnGuard txn(db_);
@@ -84,6 +104,8 @@ public:
 private:
     std::unordered_map<std::string, Equipment> catalog_;
     std::unordered_map<std::string, Member> roster_;
+    std::unordered_map<std::string, Reservation> reservations_;
+    std::unordered_map<std::string, int> unpaidFines_;
     Database db_;
 };
 
