@@ -144,6 +144,22 @@ TEST_CASE("Original Subclasses: Oscilloscope and RoboticArm dispatch and invaria
     REQUIRE(total == 185000);
 }
 
+TEST_CASE("Composition Lab 3.1: Third bundle variant (MechatronicsKit) with zero new classes") {
+    auto laptop = std::make_shared<Laptop>(AssetTag("LP-001"), "ThinkPad T14", 16);
+    auto osc = std::make_shared<Oscilloscope>(AssetTag("OS-002"), "Tektronix TBS1102C", 100, 2);
+    auto arm = std::make_shared<RoboticArm>(AssetTag("RB-001"), "Dobot Magician Lite", 4, 250);
+
+    EquipmentBundle mechatronicsKit(AssetTag("BN-003"), "Mechatronics Prototyping Kit");
+    mechatronicsKit.addItem(laptop);
+    mechatronicsKit.addItem(osc);
+    mechatronicsKit.addItem(arm);
+
+    REQUIRE(mechatronicsKit.categoryName() == "EquipmentBundle");
+    REQUIRE(mechatronicsKit.getItems().size() == 3);
+    // (50,000 + 60,000 + 75,000) * 0.9 = 185,000 * 0.9 = 166,500
+    REQUIRE(mechatronicsKit.dailyFine() == 166500);
+}
+
 int main() {
     return test_runner::runAll();
 }

@@ -141,3 +141,19 @@ def test_original_subclasses_oscilloscope_and_robotic_arm():
         arm,
     ]
     assert sum(item.daily_fine() for item in items) == 185000
+
+
+def test_composition_lab3_third_bundle_variant_mechatronics_kit():
+    laptop = Laptop(AssetTag("LP-001"), "ThinkPad T14", ram_gb=16)
+    osc = Oscilloscope(AssetTag("OS-002"), "Tektronix TBS1102C", bandwidth_mhz=100, channels=2)
+    arm = RoboticArm(AssetTag("RB-001"), "Dobot Magician Lite", dof=4, payload_grams=250)
+
+    mechatronics_kit = EquipmentBundle(
+        AssetTag("BN-003"),
+        "Mechatronics Prototyping Kit",
+        [laptop, osc, arm],
+    )
+    assert mechatronics_kit.category_name() == "EquipmentBundle"
+    assert len(mechatronics_kit.items) == 3
+    # (50,000 + 60,000 + 75,000) * 0.9 = 166,500
+    assert mechatronics_kit.daily_fine() == 166500
