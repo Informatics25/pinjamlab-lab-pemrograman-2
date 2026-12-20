@@ -53,3 +53,17 @@ def test_hash_consistency_and_deduplication():
     assert AssetTag("LP-001") in unique_tags
     assert AssetTag("LP-002") in unique_tags
     assert AssetTag("PJ-001") in unique_tags
+
+
+def test_custom_fnv1a_deduplication_original_tags():
+    seq = [
+        AssetTag("OS-001"),
+        AssetTag("RB-001"),
+        AssetTag("  os-001 "),
+        AssetTag("LP-001"),
+        AssetTag("rb-001"),
+    ]
+    unique_tags = set(seq)
+    assert len(unique_tags) == 3
+    assert AssetTag("OS-001").custom_hash() == AssetTag("  os-001 ").custom_hash()
+    assert AssetTag("RB-001").custom_hash() == AssetTag("rb-001").custom_hash()

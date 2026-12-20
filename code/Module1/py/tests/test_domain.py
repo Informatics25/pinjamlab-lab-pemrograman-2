@@ -3,6 +3,8 @@ import pytest
 from pinjamlab.asset_tag import AssetTag
 from pinjamlab.equipment import Equipment, EquipmentState
 from pinjamlab.laptop import Laptop
+from pinjamlab.oscilloscope import Oscilloscope
+from pinjamlab.robotic_arm import RoboticArm
 from pinjamlab.bundle import EquipmentBundle
 from pinjamlab.member import Member, Role
 from pinjamlab.loan import Loan
@@ -101,3 +103,41 @@ def test_composition_over_inheritance_bundle():
     assert len(bundle.items) == 2
     # 50,000 + 35,000 = 85,000 -> 10% discount = 76,500
     assert bundle.daily_fine() == 76500
+
+
+def test_original_subclasses_oscilloscope_and_robotic_arm():
+    osc = Oscilloscope(AssetTag("OS-002"), "Tektronix TBS1102C", bandwidth_mhz=100, channels=2)
+    arm = RoboticArm(AssetTag("RB-001"), "Dobot Magician Lite", dof=4, payload_grams=250)
+
+    assert osc.category_name() == "Oscilloscope"
+    assert osc.daily_fine() == 60000
+    assert osc.bandwidth_mhz == 100
+    assert osc.channels == 2
+
+    assert arm.category_name() == "RoboticArm"
+    assert arm.daily_fine() == 75000
+    assert arm.dof == 4
+    assert arm.payload_grams == 250
+
+    with pytest.raises(ValueError):
+        Oscilloscope(AssetTag("OS-999"), "Bad Scope", bandwidth_mhz=0, channels=4)
+    with pytest.raises(ValueError):
+        RoboticArm(AssetTag("RB-999"), "Bad Arm", dof=6, payload_grams=-100)
+
+    # State machine repair cycle & rejected transitions
+    osc.send_to_repair()
+    assert osc.state == EquipmentState.MAINTENANCE
+    with pytest.raises(RuntimeError):
+        osc.mark_loaned()
+    osc.repaired()
+    assert osc.state == EquipmentState.AVAILABLE
+    with pytest.raises(RuntimeError):
+        osc.repaired()
+
+    # Polymorphic collection sum
+    items: list[Equipment] = [
+        Laptop(AssetTag("LP-001"), "ThinkPad T14", ram_gb=16),
+        osc,
+        arm,
+    ]
+    assert sum(item.daily_fine() for item in items) == 185000

@@ -27,8 +27,16 @@ class AssetTag:
             return NotImplemented
         return self._code == other._code
 
+    def custom_hash(self) -> int:
+        """From-scratch 64-bit FNV-1a hash matching C++ AssetTag::customHash()."""
+        h = 14695981039346656037  # 64-bit FNV offset basis
+        for b in self._code.encode("utf-8"):
+            h ^= b
+            h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF  # 64-bit FNV prime
+        return h
+
     def __hash__(self) -> int:
-        return hash(self._code)
+        return self.custom_hash()
 
     def __repr__(self) -> str:
         return f"AssetTag('{self._code}')"

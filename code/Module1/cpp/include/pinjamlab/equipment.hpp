@@ -77,6 +77,20 @@ public:
         state_ = EquipmentState::MAINTENANCE;
     }
 
+    void sendToRepair() {
+        if (state_ != EquipmentState::AVAILABLE) {
+            throw std::runtime_error("Cannot send item " + tag_.getCode() + " to repair: state is " + toString(state_));
+        }
+        state_ = EquipmentState::MAINTENANCE;
+    }
+
+    void repaired() {
+        if (state_ != EquipmentState::MAINTENANCE) {
+            throw std::runtime_error("Cannot complete repair for item " + tag_.getCode() + ": state is " + toString(state_));
+        }
+        state_ = EquipmentState::AVAILABLE;
+    }
+
     // Pure virtual functions: derived classes must provide concrete implementations
     [[nodiscard]] virtual int dailyFine() const = 0;
     [[nodiscard]] virtual std::string categoryName() const = 0;

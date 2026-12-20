@@ -1,6 +1,8 @@
 #include "mini_catch.hpp"
 #include "pinjamlab/equipment.hpp"
 #include "pinjamlab/laptop.hpp"
+#include "pinjamlab/oscilloscope.hpp"
+#include "pinjamlab/robotic_arm.hpp"
 #include "pinjamlab/bundle.hpp"
 #include "pinjamlab/member.hpp"
 #include "pinjamlab/loan.hpp"
@@ -102,6 +104,44 @@ TEST_CASE("Composition over inheritance: EquipmentBundle") {
 
     // Sum = 50,000 + 35,000 = 85,000 -> 10% discount = 76,500
     REQUIRE(bundle.dailyFine() == 76500);
+}
+
+TEST_CASE("Original Subclasses: Oscilloscope and RoboticArm dispatch and invariants") {
+    auto osc = std::make_unique<Oscilloscope>(AssetTag("OS-002"), "Tektronix TBS1102C", 100, 2);
+    auto arm = std::make_unique<RoboticArm>(AssetTag("RB-001"), "Dobot Magician Lite", 4, 250);
+
+    REQUIRE(osc->categoryName() == "Oscilloscope");
+    REQUIRE(osc->dailyFine() == 60000);
+    REQUIRE(osc->getBandwidthMHz() == 100);
+    REQUIRE(osc->getChannels() == 2);
+
+    REQUIRE(arm->categoryName() == "RoboticArm");
+    REQUIRE(arm->dailyFine() == 75000);
+    REQUIRE(arm->getDof() == 4);
+    REQUIRE(arm->getPayloadGrams() == 250);
+
+    REQUIRE_THROWS_AS(Oscilloscope(AssetTag("OS-999"), "Bad Scope", 0, 4), std::invalid_argument);
+    REQUIRE_THROWS_AS(RoboticArm(AssetTag("RB-999"), "Bad Arm", 6, -100), std::invalid_argument);
+
+    // State machine: AVAILABLE -> MAINTENANCE -> AVAILABLE & rejected transitions
+    osc->sendToRepair();
+    REQUIRE(osc->getState() == EquipmentState::MAINTENANCE);
+    REQUIRE_THROWS_AS(osc->markLoaned(), std::runtime_error);
+    osc->repaired();
+    REQUIRE(osc->getState() == EquipmentState::AVAILABLE);
+    REQUIRE_THROWS_AS(osc->repaired(), std::runtime_error);
+
+    // Polymorphic container sum: Laptop (50k) + Oscilloscope (60k) + RoboticArm (75k) = 185k
+    std::vector<std::unique_ptr<Equipment>> labInventory;
+    labInventory.push_back(std::make_unique<Laptop>(AssetTag("LP-001"), "ThinkPad T14", 16));
+    labInventory.push_back(std::move(osc));
+    labInventory.push_back(std::move(arm));
+
+    int total = 0;
+    for (const auto& item : labInventory) {
+        total += item->dailyFine();
+    }
+    REQUIRE(total == 185000);
 }
 
 int main() {

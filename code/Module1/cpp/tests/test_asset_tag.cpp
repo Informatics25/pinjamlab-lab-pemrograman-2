@@ -63,6 +63,21 @@ TEST_CASE("AssetTag: Hash Consistency and std::unordered_set Deduplication") {
     REQUIRE(uniqueTags.count(AssetTag("PJ-001")) == 1);
 }
 
+TEST_CASE("AssetTag: Custom 5-element FNV-1a deduplication for original tags") {
+    std::vector<AssetTag> seq = {
+        AssetTag("OS-001"),
+        AssetTag("RB-001"),
+        AssetTag("  os-001 "),
+        AssetTag("LP-001"),
+        AssetTag("rb-001")
+    };
+    std::unordered_set<AssetTag> uniqueTags(seq.begin(), seq.end());
+    REQUIRE(uniqueTags.size() == 3);
+    REQUIRE(uniqueTags.count(AssetTag("OS-001")) == 1);
+    REQUIRE(uniqueTags.count(AssetTag("RB-001")) == 1);
+    REQUIRE(uniqueTags.count(AssetTag("LP-001")) == 1);
+}
+
 int main() {
     return test_runner::runAll();
 }

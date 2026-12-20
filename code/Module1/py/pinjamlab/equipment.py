@@ -47,6 +47,16 @@ class Equipment(ABC):
     def mark_maintenance(self) -> None:
         self._state = EquipmentState.MAINTENANCE
 
+    def send_to_repair(self) -> None:
+        if self._state != EquipmentState.AVAILABLE:
+            raise RuntimeError(f"Cannot send item {self._tag} to repair: state is {self._state.name}")
+        self._state = EquipmentState.MAINTENANCE
+
+    def repaired(self) -> None:
+        if self._state != EquipmentState.MAINTENANCE:
+            raise RuntimeError(f"Cannot complete repair for item {self._tag}: state is {self._state.name}")
+        self._state = EquipmentState.AVAILABLE
+
     @abstractmethod
     def daily_fine(self) -> int:
         """Returns the overdue fine rate per day in IDR."""
