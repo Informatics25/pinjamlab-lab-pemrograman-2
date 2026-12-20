@@ -15,6 +15,7 @@ from ..domain.loan_error import (
     UnknownMember,
 )
 from ..domain.member import Member
+from ..domain.result import Result
 from .database import Database
 from .txn_guard import txn_guard
 
@@ -89,6 +90,15 @@ class LoanService:
             db.stage(f"equipment:{tag}:loaned")
 
         return Loan(f"L-{tag}-{member_id}", tag, member_id, days)
+
+    def try_borrow(self, tag: str, member_id: str, days: int) -> Result[Loan]:
+        """Lab 3.1 refactor: returns Result[Loan] for EquipmentUnavailable
+        (expected outcome), while allowing other LoanError exceptions to travel.
+        """
+        try:
+            return Result.success(self.borrow(tag, member_id, days))
+        except EquipmentUnavailable as exc:
+            return Result.failure(str(exc))
 
     def return_item(self, tag: str, member_id: str) -> None:
         equipment = self._catalog.get(tag)

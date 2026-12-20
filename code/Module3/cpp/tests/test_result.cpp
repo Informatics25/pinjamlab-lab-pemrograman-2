@@ -5,8 +5,10 @@
 // "from-scratch match" Lab 2.2 requires.
 
 #include "mini_catch.hpp"
+#include "pinjamlab/app/seed.hpp"
 #include "pinjamlab/domain/result.hpp"
 #include "pinjamlab/io/validator.hpp"
+#include "pinjamlab/service/loan_service.hpp"
 
 #include <stdexcept>
 #include <string>
@@ -78,6 +80,22 @@ TEST_CASE("From-scratch match: Result and throwing agree on every malformed inpu
         }
         REQUIRE(threw);
     }
+}
+
+TEST_CASE("Lab 3.1 refactor: tryBorrow returns Result<Loan> for EquipmentUnavailable") {
+    LoanService svc;
+    seedPinjamLab(svc);
+
+    const auto unavailable = svc.tryBorrow("LP-002", "M-101", 7);
+    REQUIRE(!unavailable.ok());
+    REQUIRE(unavailable.error() == "Equipment already on loan: LP-002");
+
+    const auto okLoan = svc.tryBorrow("LP-001", "M-101", 7);
+    REQUIRE(okLoan.ok());
+    REQUIRE(okLoan.value().tag() == "LP-001");
+
+    // Genuine policy errors still propagate as LoanError exceptions
+    REQUIRE_THROWS_AS((void)svc.tryBorrow("LP-999", "M-101", 7), UnknownAssetTag);
 }
 
 int main() { return test_runner::runAll(); }

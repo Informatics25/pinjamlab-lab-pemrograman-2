@@ -4,9 +4,12 @@ based rule and a throwing equivalent agree on every input -- the
 """
 import pytest
 
+from pinjamlab.app.seed import seed_pinjamlab
+from pinjamlab.domain.loan_error import UnknownAssetTag
 from pinjamlab.domain.result import Result
 from pinjamlab.io.csv_reader import RawRow
 from pinjamlab.io.validator import Validator
+from pinjamlab.service.loan_service import LoanService
 
 
 def test_success_carries_a_value_and_ok_is_true():
@@ -55,3 +58,19 @@ def test_from_scratch_match_agree_on_every_malformed_input(raw):
 
     with pytest.raises(ValueError):
         parse_days_or_raise(raw)
+
+
+def test_lab3_try_borrow_returns_result_for_equipment_unavailable():
+    svc = LoanService()
+    seed_pinjamlab(svc)
+
+    unavailable = svc.try_borrow("LP-002", "M-101", 7)
+    assert not unavailable.ok
+    assert unavailable.error == "Equipment already on loan: LP-002"
+
+    ok_loan = svc.try_borrow("LP-001", "M-101", 7)
+    assert ok_loan.ok
+    assert ok_loan.value.tag == "LP-001"
+
+    with pytest.raises(UnknownAssetTag):
+        svc.try_borrow("LP-999", "M-101", 7)

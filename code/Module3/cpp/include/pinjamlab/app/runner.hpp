@@ -46,8 +46,14 @@ struct RunResult {
         }
         const auto& req = validated.value();
         try {
-            (void)svc.borrow(req.tag, req.memberId, req.days);
-            ++result.created;
+            const auto outcome = svc.tryBorrow(req.tag, req.memberId, req.days);
+            if (outcome.ok()) {
+                ++result.created;
+            } else {
+                ++result.rejected;
+                result.rejectedLines.push_back(
+                    ReportWriter::rejectedLine(row.lineNumber, outcome.error()));
+            }
         } catch (const LoanError& e) {  // the family we understand
             ++result.rejected;
             result.rejectedLines.push_back(

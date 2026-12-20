@@ -42,8 +42,13 @@ def run_catalogue(svc: LoanService, csv_path: str) -> RunResult:
             continue
         req = validated.value
         try:
-            svc.borrow(req.tag, req.member_id, req.days)
-            result.created += 1
+            outcome = svc.try_borrow(req.tag, req.member_id, req.days)
+            if outcome.ok:
+                result.created += 1
+            else:
+                result.rejected += 1
+                result.rejected_lines.append(
+                    ReportWriter.rejected_line(row.line_number, outcome.error))
         except LoanError as e:  # the family we understand
             result.rejected += 1
             result.rejected_lines.append(

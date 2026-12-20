@@ -12,9 +12,10 @@ class Loan {
     std::string id_;
     std::string tag_;
     std::string memberId_;
-    int days_;
+    int days_{0};
 
 public:
+    Loan() = default;
     Loan(std::string id, std::string tag, std::string memberId, int days)
         : id_(std::move(id)), tag_(std::move(tag)),
           memberId_(std::move(memberId)), days_(days) {}

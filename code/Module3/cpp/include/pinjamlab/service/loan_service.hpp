@@ -9,6 +9,7 @@
 #include "pinjamlab/domain/loan.hpp"
 #include "pinjamlab/domain/loan_error.hpp"
 #include "pinjamlab/domain/member.hpp"
+#include "pinjamlab/domain/result.hpp"
 #include "pinjamlab/service/database.hpp"
 #include "pinjamlab/service/txn_guard.hpp"
 
@@ -90,6 +91,18 @@ public:
         txn.commit();
 
         return Loan("L-" + tag + "-" + memberId, tag, memberId, days);
+    }
+
+    // Lab 3.1 refactor: models EquipmentUnavailable (expected outcome) as Result<Loan>
+    // while letting genuine domain/policy exceptions travel to app/.
+    [[nodiscard]] Result<Loan> tryBorrow(const std::string& tag,
+                                         const std::string& memberId,
+                                         int days) {
+        try {
+            return Result<Loan>::success(borrow(tag, memberId, days));
+        } catch (const EquipmentUnavailable& e) {
+            return Result<Loan>::failure(e.what());
+        }
     }
 
     void returnItem(const std::string& loanTag, const std::string& memberId) {
